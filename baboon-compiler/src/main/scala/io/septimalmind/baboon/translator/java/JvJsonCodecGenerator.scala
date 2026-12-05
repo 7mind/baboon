@@ -278,16 +278,10 @@ class JvJsonCodecGenerator(
         id match {
           case b: TypeId.BuiltinScalar => JvScalarCodecEmitter.jsonEncode(b, ref)
           case u: TypeId.User =>
-            domain.defs.meta.nodes(u) match {
-              case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                f.bindings.get(BaboonLang.Java) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkEncoder(aliasedRef, ref, depth)
-                  case _ =>
-                    val targetTpe = codecName(domainTypes.toJvTypeRefKeepForeigns(u), u.owner)
-                    q"$targetTpe.INSTANCE.encode(ctx, $ref)"
-                }
-              case _ =>
+            BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Java) match {
+              case Some(aliasedRef) =>
+                mkEncoder(aliasedRef, ref, depth)
+              case None =>
                 val targetTpe = codecName(domainTypes.toJvTypeRefKeepForeigns(u), u.owner)
                 q"$targetTpe.INSTANCE.encode(ctx, $ref)"
             }
@@ -333,16 +327,10 @@ class JvJsonCodecGenerator(
           id match {
             case b: TypeId.BuiltinScalar => JvScalarCodecEmitter.jsonDecode(b, ref)
             case u: TypeId.User =>
-              domain.defs.meta.nodes(u) match {
-                case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                  f.bindings.get(BaboonLang.Java) match {
-                    case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                      decodeElement(aliasedRef, ref, depth)
-                    case _ =>
-                      val targetTpe = codecName(domainTypes.toJvTypeRefKeepForeigns(u), u.owner)
-                      q"$targetTpe.INSTANCE.decode(ctx, $ref)"
-                  }
-                case _ =>
+              BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Java) match {
+                case Some(aliasedRef) =>
+                  decodeElement(aliasedRef, ref, depth)
+                case None =>
                   val targetTpe = codecName(domainTypes.toJvTypeRefKeepForeigns(u), u.owner)
                   q"$targetTpe.INSTANCE.decode(ctx, $ref)"
               }

@@ -315,16 +315,10 @@ class ScJsonCodecGenerator(
         id match {
           case b: TypeId.BuiltinScalar => ScScalarCodecEmitter.jsonEncode(b, ref)
           case u: TypeId.User =>
-            domain.defs.meta.nodes(u) match {
-              case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                f.bindings.get(BaboonLang.Scala) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkEncoder(aliasedRef, ref)
-                  case _ =>
-                    val targetTpe = codecName(domainTypes.toScTypeRefKeepForeigns(u))
-                    q"$targetTpe.instance.encode(ctx, $ref)"
-                }
-              case _ =>
+            BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Scala) match {
+              case Some(aliasedRef) =>
+                mkEncoder(aliasedRef, ref)
+              case None =>
                 val targetTpe = codecName(domainTypes.toScTypeRefKeepForeigns(u))
                 q"$targetTpe.instance.encode(ctx, $ref)"
             }
@@ -451,21 +445,15 @@ class ScJsonCodecGenerator(
           id match {
             case s: TypeId.BuiltinScalar => ScScalarCodecEmitter.jsonDecoder(s)
             case u: TypeId.User =>
-              domain.defs.meta.nodes(u) match {
-                case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                  f.bindings.get(BaboonLang.Scala) match {
-                    case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                      getDecoder(aliasedRef)
-                    case _ =>
-                      // Route through `codecName` so the `<X>_JsonCodec` node is a real
-                      // imported ScType (mirroring the encode path) — emitting it as a
-                      // bare string suffix on the foreign type leaves it unimported and
-                      // additionally drags the companion-less foreign type into the import
-                      // set (D4).
-                      val targetTpe = codecName(domainTypes.toScTypeRefKeepForeigns(u))
-                      q"$targetTpe.circeDecoder"
-                  }
-                case _ =>
+              BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Scala) match {
+                case Some(aliasedRef) =>
+                  getDecoder(aliasedRef)
+                case None =>
+                  // Route through `codecName` so the `<X>_JsonCodec` node is a real
+                  // imported ScType (mirroring the encode path) — emitting it as a
+                  // bare string suffix on the foreign type leaves it unimported and
+                  // additionally drags the companion-less foreign type into the import
+                  // set (D4).
                   val targetTpe = codecName(domainTypes.toScTypeRefKeepForeigns(u))
                   q"$targetTpe.circeDecoder"
               }
