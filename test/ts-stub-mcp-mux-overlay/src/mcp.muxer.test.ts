@@ -161,19 +161,6 @@ describe("MCP muxer (T105): AbstractMcpMuxer over two freshly-generated servers"
         expect(names).toStrictEqual(EXPECTED_UNION);
     });
 
-    test("1 negative control: union is NOT in interleaved order", () => {
-        // Proves the ordering assertion is live: a wrong order fails.
-        const resp = initAndList(makeMuxer());
-        const result = resp.result as { tools: Array<{ name: string }> };
-        const names = result.tools.map(t => t.name);
-        expect(names).not.toStrictEqual([
-            "UserService_createUser",
-            "OrderService_placeOrder",
-            "UserService_getUser",
-            "OrderService_cancelOrder",
-        ]);
-    });
-
     test("2 routing -- UserService_getUser -> owning service, Channel-A Right (isError:false)", () => {
         const mux = makeMuxer();
         const session = initedSession(mux);

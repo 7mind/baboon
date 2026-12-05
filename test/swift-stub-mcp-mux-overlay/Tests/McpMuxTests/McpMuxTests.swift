@@ -146,19 +146,6 @@ final class McpMuxTests: XCTestCase {
         }
     }
 
-    func test1_negativeControl_unionIsNotInterleaved() {
-        // Proves the ordering assertion is live: an interleaved order must NOT match.
-        let (tools, _) = listedTools(makeMuxer())
-        let names = tools.map { $0["name"] as! String }
-        let interleaved = [
-            "UserService_createUser",
-            "OrderService_placeOrder",
-            "UserService_getUser",
-            "OrderService_cancelOrder",
-        ]
-        XCTAssertNotEqual(names, interleaved, "interleaved ordering must NOT match the actual union")
-    }
-
     func test1_eachInputSchema_isWellFormedObjectWithDraftUri() {
         let (tools, _) = listedTools(makeMuxer())
         for t in tools {

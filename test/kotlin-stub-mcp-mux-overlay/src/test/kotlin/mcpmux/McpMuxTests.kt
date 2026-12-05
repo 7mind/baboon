@@ -177,28 +177,6 @@ class McpMuxTests {
         assertEquals(expectedUnion, names, "Tool order MUST be registration-then-declaration order")
     }
 
-    @Test
-    fun sec1_toolsList_notInterleaved_negativeControl() {
-        // Negative control: the WRONG interleaved order must not match.
-        val mux = makeMuxer()
-        val session = initedSession(mux)
-
-        val resp = send(mux, session, JsonRpcRequest(
-            id = JsonPrimitive(1L),
-            method = "tools/list",
-            params = null,
-        ))
-
-        val names = resp.result!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }
-        val wrongOrder = listOf(
-            "UserService_createUser",
-            "OrderService_placeOrder",
-            "UserService_getUser",
-            "OrderService_cancelOrder",
-        )
-        assertFalse(names == wrongOrder, "NEGATIVE CONTROL: interleaved order must NOT match")
-    }
-
     // ---------------------------------------------------------------------------
     // §2 — tools/call routes to the correct owning service
     // ---------------------------------------------------------------------------

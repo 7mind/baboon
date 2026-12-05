@@ -167,27 +167,6 @@ namespace McpMuxTest
             }
         }
 
-        [Test]
-        public void Test1_NegativeControl_UnionIsNotInterleaved()
-        {
-            // Proves the ordering assertion is live: a wrong order would fail.
-            var (tools, _) = InitAndList(MakeMuxer());
-            var names = new List<string>();
-            foreach (var t in tools) names.Add(t["name"]!.Value<string>()!);
-
-            // Interleaved order must NOT match.
-            var interleaved = new[] {
-                "UserService_createUser",
-                "OrderService_placeOrder",
-                "UserService_getUser",
-                "OrderService_cancelOrder",
-            };
-            bool matches = true;
-            for (int i = 0; i < interleaved.Length; i++)
-                if (names[i] != interleaved[i]) { matches = false; break; }
-            Assert.IsFalse(matches, "Interleaved ordering must NOT match the actual union");
-        }
-
         // ---------------------------------------------------------------------------
         // Test 2: tools/call routes to the correct owning service
         // ---------------------------------------------------------------------------

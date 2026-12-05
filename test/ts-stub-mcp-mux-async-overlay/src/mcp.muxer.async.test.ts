@@ -184,18 +184,6 @@ describe("MCP async muxer (T105): AbstractAsyncMcpMuxer over two freshly-generat
         expect(names).toStrictEqual(EXPECTED_UNION);
     });
 
-    test("1 negative control: union is NOT in interleaved order", async () => {
-        const resp = await initAndList(makeMuxer());
-        const result = resp.result as { tools: Array<{ name: string }> };
-        const names = result.tools.map(t => t.name);
-        expect(names).not.toStrictEqual([
-            "UserService_createUser",
-            "OrderService_placeOrder",
-            "UserService_getUser",
-            "OrderService_cancelOrder",
-        ]);
-    });
-
     test("2 routing -- UserService_getUser -> owning service, Channel-A Right (isError:false)", async () => {
         const mux = makeMuxer();
         const session = await initedSession(mux);
