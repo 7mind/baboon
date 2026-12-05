@@ -1,6 +1,5 @@
 package io.septimalmind.baboon.translator.kotlin
 
-import io.septimalmind.baboon.CompilerTarget.KtTarget
 import io.septimalmind.baboon.translator.kotlin.KtTypes.*
 import io.septimalmind.baboon.typer.BaboonEnquiries
 import io.septimalmind.baboon.typer.model.*
@@ -12,12 +11,10 @@ import io.septimalmind.baboon.translator.DomainEnquiries
 
 trait KtCodecFixtureTranslator {
   def translate(definition: DomainMember.User): Option[TextTree[KtValue]]
-  def fixtureTpe(definition: DomainMember.User): Option[TextTree[KtValue]]
 }
 
 object KtCodecFixtureTranslator {
   final class Impl(
-    target: KtTarget,
     domainTypes: KtDomainTypes,
     domainEnquiries: DomainEnquiries,
     domain: Domain,
@@ -51,39 +48,6 @@ object KtCodecFixtureTranslator {
     private sealed trait FixtureFormat
     private case object FixUeba extends FixtureFormat
     private case object FixJson extends FixtureFormat
-
-    override def fixtureTpe(definition: DomainMember.User): Option[TextTree[KtValue]] = {
-      target.output.fixturesOutput.flatMap {
-        _ =>
-          definition.defn.id.owner match {
-            case o: Owner.Adt =>
-              for {
-                did <- defnFixtureId(definition)
-                oid <- defnFixtureId(domain.defs.meta.nodes(o.id))
-              } yield {
-                q"$oid.$did"
-              }
-            case _ => defnFixtureId(definition)
-          }
-      }
-    }
-
-    private def defnFixtureId(definition: DomainMember): Option[TextTree[KtValue]] = {
-      definition match {
-        case _: DomainMember.Builtin => None
-        case u: DomainMember.User =>
-          u.defn match {
-            case _ if domainEnquiries.hasForeignType(u, BaboonLang.Kotlin) => None
-            case _ if domainEnquiries.isRecursiveTypedef(u)                => None
-            case _: Typedef.Contract                                         => None
-            case _: Typedef.Enum                                             => None
-            case _: Typedef.Foreign                                          => None
-            case _: Typedef.Service                                          => None
-            case dto: Typedef.Dto                                            => Some(fixtureTpe(dto.id))
-            case adt: Typedef.Adt                                            => Some(fixtureTpe(adt.id))
-          }
-      }
-    }
 
     private def fixtureTpe(id: TypeId): TextTree[KtValue] = {
       q"${id.name.name.capitalize}_Fixture"

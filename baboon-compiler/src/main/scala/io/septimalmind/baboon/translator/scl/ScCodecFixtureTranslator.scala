@@ -1,6 +1,5 @@
 package io.septimalmind.baboon.translator.scl
 
-import io.septimalmind.baboon.CompilerTarget.ScTarget
 import io.septimalmind.baboon.translator.scl.ScTypes.*
 import io.septimalmind.baboon.typer.BaboonEnquiries
 import io.septimalmind.baboon.typer.model.*
@@ -12,12 +11,10 @@ import io.septimalmind.baboon.translator.DomainEnquiries
 
 trait ScCodecFixtureTranslator {
   def translate(definition: DomainMember.User): Option[TextTree[ScValue]]
-  def fixtureTpe(definition: DomainMember.User): Option[TextTree[ScValue]]
 }
 
 object ScCodecFixtureTranslator {
   final class ScRandomMethodTranslatorImpl(
-    target: ScTarget,
     domainTypes: ScDomainTypes,
     domainEnquiries: DomainEnquiries,
     domain: Domain,
@@ -41,41 +38,6 @@ object ScCodecFixtureTranslator {
         case _: Typedef.Foreign                                                  => None
         case _: Typedef.Service                                                  => None
       }
-    }
-
-    override def fixtureTpe(definition: DomainMember.User): Option[TextTree[ScValue]] = {
-      target.output.fixturesOutput.flatMap {
-        _ =>
-          definition.defn.id.owner match {
-            case o: Owner.Adt =>
-              for {
-                did <- defnFixtureId(definition)
-                oid <- defnFixtureId(domain.defs.meta.nodes(o.id))
-              } yield {
-                q"$oid.$did"
-              }
-            case _ => defnFixtureId(definition)
-          }
-      }
-
-    }
-
-    private def defnFixtureId(definition: DomainMember): Option[TextTree[ScValue]] = {
-      definition match {
-        case _: DomainMember.Builtin => None
-        case u: DomainMember.User =>
-          u.defn match {
-            case _ if domainEnquiries.hasForeignType(u, BaboonLang.Scala) => None
-            case _ if domainEnquiries.isRecursiveTypedef(u)               => None
-            case _: Typedef.Contract                                        => None
-            case _: Typedef.Enum                                            => None
-            case _: Typedef.Foreign                                         => None
-            case _: Typedef.Service                                         => None
-            case dto: Typedef.Dto                                           => Some(fixtureTpe(dto.id))
-            case adt: Typedef.Adt                                           => Some(fixtureTpe(adt.id))
-          }
-      }
-
     }
 
     private def fixtureTpe(id: TypeId): TextTree[ScValue] = {
