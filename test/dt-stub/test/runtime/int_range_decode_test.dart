@@ -71,7 +71,9 @@ BigInt decodeValue(String tpe, String literal) {
   return members[tpe]!.value(IntValues_JsonCodec.instance.decode(ctx, jsonDecode('{${fields.join(',')}}')));
 }
 
-List<BigInt> decodeKeys(String tpe, BigInt key) {
+List<BigInt> decodeKeys(String tpe, BigInt key) => decodeSpelledKeys(tpe, '$key');
+
+List<BigInt> decodeSpelledKeys(String tpe, String key) {
   final fields = keys.keys.map((other) => '"m$other":${other == tpe ? '{"$key":"v"}' : '{}'}');
   return keys[tpe]!.keys(IntKeys_JsonCodec.instance.decode(ctx, jsonDecode('{${fields.join(',')}}')));
 }
@@ -89,11 +91,13 @@ List<String> accepted(String tpe, List<String> literals) {
   return result;
 }
 
-List<String> acceptedKeys(String tpe, List<BigInt> candidates) {
+List<String> acceptedKeys(String tpe, List<BigInt> candidates) => acceptedSpelledKeys(tpe, [for (final key in candidates) '$key']);
+
+List<String> acceptedSpelledKeys(String tpe, List<String> candidates) {
   final result = <String>[];
   for (final key in candidates) {
     try {
-      result.add('$tpe: key $key decoded as ${decodeKeys(tpe, key)}');
+      result.add('$tpe: key $key decoded as ${decodeSpelledKeys(tpe, key)}');
     } catch (_) {
       // refused
     }
@@ -200,6 +204,40 @@ void main() {
     // the upper half of `u64` written as a number is refused rather than read as another value.
     test('u64: a number beyond a signed 64-bit integer is refused', () {
       expect(accepted('u64', ['9223372036854775808', '18446744073709551615']), isEmpty);
+    });
+
+    // `int.parse` reads the keys and the string form of `i64`. It takes a hexadecimal literal, and
+    // reads one from 2^63 up as the negative integer of the same bits.
+    for (final tpe in ['i08', 'i16', 'i32', 'i64']) {
+      test('$tpe: a hexadecimal map key from 2^63 up is refused', () {
+        expect(acceptedSpelledKeys(tpe, ['0xffffffffffffffff', '0x8000000000000000']), isEmpty);
+      });
+    }
+
+    test('i64: a hexadecimal string from 2^63 up is refused', () {
+      expect(accepted('i64', ['"0xffffffffffffffff"', '"0x8000000000000000"']), isEmpty);
+    });
+
+    test('a spelling that `int.parse` reads still decodes inside the range', () {
+      expect(decodeSpelledKeys('i08', '0x7f'), equals([BigInt.from(127)]));
+      expect(decodeSpelledKeys('i08', '-0x80'), equals([BigInt.from(-128)]));
+      expect(decodeSpelledKeys('i16', ' 12 '), equals([BigInt.from(12)]));
+      expect(decodeSpelledKeys('i32', '+5'), equals([BigInt.from(5)]));
+      expect(decodeSpelledKeys('i64', '0x7fffffffffffffff'), equals([signedMax(64)]));
+      expect(decodeSpelledKeys('i64', '-0x8000000000000000'), equals([signedMin(64)]));
+      expect(decodeValue('i64', '"0x7fffffffffffffff"'), equals(signedMax(64)));
+      expect(decodeValue('i64', '"-0x8000000000000000"'), equals(signedMin(64)));
+      expect(decodeValue('i64', '" 12 "'), equals(BigInt.from(12)));
+      expect(decodeValue('i64', '"+5"'), equals(BigInt.from(5)));
+    });
+
+    // The string form and the keys of `u64` were read exactly before: the greatest value in the
+    // hexadecimal form is that value, and one more is out of range.
+    test('u64: a hexadecimal string or key is read exactly', () {
+      expect(decodeValue('u64', '"0xffffffffffffffff"'), equals(unsignedMax(64)));
+      expect(decodeSpelledKeys('u64', '0xffffffffffffffff'), equals([unsignedMax(64)]));
+      expect(accepted('u64', ['"0x10000000000000000"', '"-0x1"']), isEmpty);
+      expect(acceptedSpelledKeys('u64', ['0x10000000000000000', '-0x1']), isEmpty);
     });
 
     // A number written with a fraction or an exponent arrives as a double; it is read as before

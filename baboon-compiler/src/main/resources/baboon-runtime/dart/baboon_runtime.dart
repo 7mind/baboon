@@ -728,19 +728,20 @@ class BaboonJsonDecode {
   static int u32(dynamic wire) => _inRange(_integer(wire, 'u32'), 0, _u32Max, 'u32');
 
   /// `i64` wire form: a decimal string (canonical) or a JSON number (legacy).
-  static int i64(dynamic wire) => wire is String ? int.parse(wire) : _integer(wire, 'i64');
+  static int i64(dynamic wire) => wire is String ? keyI64(wire) : _integer(wire, 'i64');
 
   /// `u64` wire form: a decimal string (canonical) or a JSON number (legacy). A writer with a
   /// signed carrier used to produce `u64` as a signed JSON number, so a negative number is that
   /// legacy form (docs/json-codecs.md, "64-bit integers").
   static int u64(dynamic wire) => wire is String ? keyU64(wire) : _integer(wire, 'u64');
 
-  static int keyI08(String key) => _inRange(int.parse(key), _i08Min, _i08Max, 'i08');
-  static int keyI16(String key) => _inRange(int.parse(key), _i16Min, _i16Max, 'i16');
-  static int keyI32(String key) => _inRange(int.parse(key), _i32Min, _i32Max, 'i32');
-  static int keyU08(String key) => _inRange(int.parse(key), 0, _u08Max, 'u08');
-  static int keyU16(String key) => _inRange(int.parse(key), 0, _u16Max, 'u16');
-  static int keyU32(String key) => _inRange(int.parse(key), 0, _u32Max, 'u32');
+  static int keyI08(String key) => _inRange(_parse(key, 'i08'), _i08Min, _i08Max, 'i08');
+  static int keyI16(String key) => _inRange(_parse(key, 'i16'), _i16Min, _i16Max, 'i16');
+  static int keyI32(String key) => _inRange(_parse(key, 'i32'), _i32Min, _i32Max, 'i32');
+  static int keyI64(String key) => _parse(key, 'i64');
+  static int keyU08(String key) => _inRange(_parse(key, 'u08'), 0, _u08Max, 'u08');
+  static int keyU16(String key) => _inRange(_parse(key, 'u16'), 0, _u16Max, 'u16');
+  static int keyU32(String key) => _inRange(_parse(key, 'u32'), 0, _u32Max, 'u32');
 
   static int keyU64(String key) {
     final value = BigInt.parse(key);
@@ -748,6 +749,17 @@ class BaboonJsonDecode {
       throw BaboonDecoderFailure('u64 out of range: $key');
     }
     return value.toSigned(64).toInt();
+  }
+
+  // `int.parse` decides what spells an integer in a string, as it did. Decimal digits it reads
+  // exactly or not at all; a hexadecimal literal from 2^63 up it reads as the negative integer of
+  // the same bits, so that form is read again, as a `BigInt`.
+  static int _parse(String source, String tpe) {
+    final value = int.parse(source);
+    if ((source.contains('x') || source.contains('X')) && BigInt.parse(source.trim()) != BigInt.from(value)) {
+      throw BaboonDecoderFailure('$tpe out of range: $source');
+    }
+    return value;
   }
 
   // `jsonDecode` yields an `int`, which is exact, for an integer literal that fits 64 bits, and a

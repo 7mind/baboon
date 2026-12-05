@@ -361,7 +361,7 @@ class DtJsonCodecGenerator(
             case TypeId.Builtins.i08   => q"$baboonJsonDecode.keyI08($ref)"
             case TypeId.Builtins.i16   => q"$baboonJsonDecode.keyI16($ref)"
             case TypeId.Builtins.i32   => q"$baboonJsonDecode.keyI32($ref)"
-            case TypeId.Builtins.i64   => q"int.parse($ref)"
+            case TypeId.Builtins.i64   => q"$baboonJsonDecode.keyI64($ref)"
             case TypeId.Builtins.u08   => q"$baboonJsonDecode.keyU08($ref)"
             case TypeId.Builtins.u16   => q"$baboonJsonDecode.keyU16($ref)"
             case TypeId.Builtins.u32   => q"$baboonJsonDecode.keyU32($ref)"
