@@ -358,14 +358,15 @@ object BaboonJS {
     }
   }
 
-  private def createOutputOptions(generic: js.UndefOr[JSGenericOptions]): OutputOptionsJS = {
+  private def createOutputOptions(generic: js.UndefOr[JSGenericOptions]): OutputOptions = {
     val g = generic.getOrElse(js.Dynamic.literal().asInstanceOf[JSGenericOptions])
-    OutputOptionsJS(
+    OutputOptions(
       safeToRemoveExtensions = Set("meta", "cs", "json", "scala", "kt", "py", "rs", "ts", "java", "dart", "swift", "graphql"),
       runtime                = parseRuntimeOpt(g.runtime),
       generateConversions    = !g.disableConversions.getOrElse(false),
-      generateTests          = g.generateTests.getOrElse(false),
-      generateFixtures       = g.generateFixtures.getOrElse(false),
+      output                 = FSPath.parse(NEString.unsafeFrom("generated")),
+      testsOutput            = if (g.generateTests.getOrElse(false)) Some(FSPath.parse(NEString.unsafeFrom("generated-tests"))) else None,
+      fixturesOutput         = if (g.generateFixtures.getOrElse(false)) Some(FSPath.parse(NEString.unsafeFrom("generated-fixtures"))) else None,
     )
   }
 
@@ -416,7 +417,7 @@ object BaboonJS {
     )
   }
 
-  private def createTargets(jsTargets: js.Array[JSCompilerTarget]): Seq[CompilerTargetJS] = {
+  private def createTargets(jsTargets: js.Array[JSCompilerTarget]): Seq[CompilerTarget] = {
     jsTargets.toSeq.map {
       target =>
         target.language match {
@@ -424,7 +425,7 @@ object BaboonJS {
             val opts    = target.cs.getOrElse(js.Dynamic.literal().asInstanceOf[JSCSOptions])
             val generic = target.generic.getOrElse(js.Dynamic.literal().asInstanceOf[JSGenericOptions])
 
-            CompilerTargetJS.CSTarget(
+            CompilerTarget.CSTarget(
               id      = "C#",
               output  = createOutputOptions(target.generic),
               generic = createGenericOptions(target.generic),
@@ -452,7 +453,7 @@ object BaboonJS {
             )
           case "scala" =>
             val opts = target.scala.getOrElse(js.Dynamic.literal().asInstanceOf[JSScOptions])
-            CompilerTargetJS.ScTarget(
+            CompilerTarget.ScTarget(
               id      = "Scala",
               output  = createOutputOptions(target.generic),
               generic = createGenericOptions(target.generic),
@@ -481,7 +482,7 @@ object BaboonJS {
             )
           case "python" =>
             val opts = target.python.getOrElse(js.Dynamic.literal().asInstanceOf[JSCommonLangOptions])
-            CompilerTargetJS.PyTarget(
+            CompilerTarget.PyTarget(
               id      = "Python",
               output  = createOutputOptions(target.generic),
               generic = createGenericOptions(target.generic),
@@ -503,7 +504,7 @@ object BaboonJS {
             )
           case "rust" =>
             val opts = target.rust.getOrElse(js.Dynamic.literal().asInstanceOf[JSCommonLangOptions])
-            CompilerTargetJS.RsTarget(
+            CompilerTarget.RsTarget(
               id      = "Rust",
               output  = createOutputOptions(target.generic),
               generic = createGenericOptions(target.generic),
@@ -527,7 +528,7 @@ object BaboonJS {
             )
           case "typescript" =>
             val opts = target.typescript.getOrElse(js.Dynamic.literal().asInstanceOf[JSCommonLangOptions])
-            CompilerTargetJS.TsTarget(
+            CompilerTarget.TsTarget(
               id      = "TypeScript",
               output  = createOutputOptions(target.generic),
               generic = createGenericOptions(target.generic),
@@ -555,7 +556,7 @@ object BaboonJS {
             )
           case "kotlin" =>
             val opts = target.kotlin.getOrElse(js.Dynamic.literal().asInstanceOf[JSCommonLangOptions])
-            CompilerTargetJS.KtTarget(
+            CompilerTarget.KtTarget(
               id      = "Kotlin",
               output  = createOutputOptions(target.generic),
               generic = createGenericOptions(target.generic),
@@ -578,7 +579,7 @@ object BaboonJS {
             )
           case "java" =>
             val opts = target.java.getOrElse(js.Dynamic.literal().asInstanceOf[JSCommonLangOptions])
-            CompilerTargetJS.JvTarget(
+            CompilerTarget.JvTarget(
               id      = "Java",
               output  = createOutputOptions(target.generic),
               generic = createGenericOptions(target.generic),
@@ -600,7 +601,7 @@ object BaboonJS {
             )
           case "dart" =>
             val opts = target.dart.getOrElse(js.Dynamic.literal().asInstanceOf[JSCommonLangOptions])
-            CompilerTargetJS.DtTarget(
+            CompilerTarget.DtTarget(
               id      = "Dart",
               output  = createOutputOptions(target.generic),
               generic = createGenericOptions(target.generic),
@@ -621,7 +622,7 @@ object BaboonJS {
             )
           case "swift" =>
             val opts = target.swift.getOrElse(js.Dynamic.literal().asInstanceOf[JSCommonLangOptions])
-            CompilerTargetJS.SwTarget(
+            CompilerTarget.SwTarget(
               id      = "Swift",
               output  = createOutputOptions(target.generic),
               generic = createGenericOptions(target.generic),
@@ -641,14 +642,14 @@ object BaboonJS {
               ),
             )
           case "graphql" =>
-            CompilerTargetJS.GqlTarget(
+            CompilerTarget.GqlTarget(
               id       = "GraphQL",
               output   = createOutputOptions(target.generic),
               generic  = createGenericOptions(target.generic),
               language = GqlOptions(pragmas = Map.empty),
             )
           case "openapi" =>
-            CompilerTargetJS.OasTarget(
+            CompilerTarget.OasTarget(
               id       = "OpenAPI",
               output   = createOutputOptions(target.generic),
               generic  = createGenericOptions(target.generic),
@@ -671,143 +672,9 @@ object BaboonJS {
     }.toSet
   }
 
-  private def buildOutputPaths(output: OutputOptionsJS): (FSPath, Option[FSPath], Option[FSPath]) = {
-    val mainOut     = FSPath.parse(NEString.unsafeFrom("generated"))
-    val fixturesOut = if (output.generateFixtures) Some(FSPath.parse(NEString.unsafeFrom("generated-fixtures"))) else None
-    val testsOut    = if (output.generateTests) Some(FSPath.parse(NEString.unsafeFrom("generated-tests"))) else None
-    (mainOut, fixturesOut, testsOut)
-  }
-
-  private def toOutputOptions(output: OutputOptionsJS): OutputOptions = {
-    val (mainOut, fixturesOut, testsOut) = buildOutputPaths(output)
-    OutputOptions(
-      safeToRemoveExtensions = output.safeToRemoveExtensions,
-      runtime                = output.runtime,
-      generateConversions    = output.generateConversions,
-      output                 = mainOut,
-      fixturesOutput         = fixturesOut,
-      testsOutput            = testsOut,
-    )
-  }
-
-  private def toCSTarget(target: CompilerTargetJS.CSTarget): CompilerTarget.CSTarget = {
-    CompilerTarget.CSTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toScTarget(target: CompilerTargetJS.ScTarget): CompilerTarget.ScTarget = {
-    CompilerTarget.ScTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toPyTarget(target: CompilerTargetJS.PyTarget): CompilerTarget.PyTarget = {
-    CompilerTarget.PyTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toRsTarget(target: CompilerTargetJS.RsTarget): CompilerTarget.RsTarget = {
-    CompilerTarget.RsTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toTsTarget(target: CompilerTargetJS.TsTarget): CompilerTarget.TsTarget = {
-    CompilerTarget.TsTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toKtTarget(target: CompilerTargetJS.KtTarget): CompilerTarget.KtTarget = {
-    CompilerTarget.KtTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toJvTarget(target: CompilerTargetJS.JvTarget): CompilerTarget.JvTarget = {
-    CompilerTarget.JvTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toDtTarget(target: CompilerTargetJS.DtTarget): CompilerTarget.DtTarget = {
-    CompilerTarget.DtTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toSwTarget(target: CompilerTargetJS.SwTarget): CompilerTarget.SwTarget = {
-    CompilerTarget.SwTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toGqlTarget(target: CompilerTargetJS.GqlTarget): CompilerTarget.GqlTarget = {
-    CompilerTarget.GqlTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toOasTarget(target: CompilerTargetJS.OasTarget): CompilerTarget.OasTarget = {
-    CompilerTarget.OasTarget(
-      id       = target.id,
-      output   = toOutputOptions(target.output),
-      generic  = target.generic,
-      language = target.language,
-    )
-  }
-
-  private def toCompilerTargets(targets: Seq[CompilerTargetJS]): Seq[CompilerTarget] = {
-    targets.map {
-      case t: CompilerTargetJS.CSTarget  => toCSTarget(t)
-      case t: CompilerTargetJS.ScTarget  => toScTarget(t)
-      case t: CompilerTargetJS.PyTarget  => toPyTarget(t)
-      case t: CompilerTargetJS.RsTarget  => toRsTarget(t)
-      case t: CompilerTargetJS.TsTarget  => toTsTarget(t)
-      case t: CompilerTargetJS.KtTarget  => toKtTarget(t)
-      case t: CompilerTargetJS.JvTarget  => toJvTarget(t)
-      case t: CompilerTargetJS.DtTarget  => toDtTarget(t)
-      case t: CompilerTargetJS.SwTarget  => toSwTarget(t)
-      case t: CompilerTargetJS.GqlTarget => toGqlTarget(t)
-      case t: CompilerTargetJS.OasTarget => toOasTarget(t)
-    }
-  }
-
   private def createCompilerOptions(
     inputs: Seq[BaboonParser.Input],
-    targets: Seq[CompilerTargetJS],
+    targets: Seq[CompilerTarget],
     debug: Boolean,
   ): CompilerOptions = {
     CompilerOptions(
@@ -815,7 +682,7 @@ object BaboonJS {
       directoryInputs          = collectInputDirectories(inputs),
       lockfile                 = None,
       debug                    = debug,
-      targets                  = toCompilerTargets(targets),
+      targets                  = targets,
       metaWriteEvolutionJsonTo = None,
       emitOnly                 = None,
     )
@@ -1140,7 +1007,7 @@ object BaboonJS {
 
   private def compileInternal[F[+_, +_]: Error2: MaybeSuspend2: ParallelErrorAccumulatingOps2: TagKK: DefaultModule2](
     inputs: Seq[BaboonParser.Input],
-    targets: Seq[CompilerTargetJS],
+    targets: Seq[CompilerTarget],
     debug: Boolean,
   )(implicit
     quasiIO: QuasiIO[F[Throwable, _]],
@@ -1170,23 +1037,23 @@ object BaboonJS {
     loc: Locator,
     logger: BLogger,
     model: BaboonFamily,
-    target: CompilerTargetJS,
+    target: CompilerTarget,
   )(implicit
     q: QuasiIO[F[Throwable, _]],
     m: DefaultModule[F[Throwable, _]],
   ): F[Throwable, Seq[OutputFileWithPath]] = {
     val module = target match {
-      case t: CompilerTargetJS.CSTarget  => new BaboonJsCSModule[F](toCSTarget(t))
-      case t: CompilerTargetJS.ScTarget  => new BaboonJsScModule[F](toScTarget(t))
-      case t: CompilerTargetJS.PyTarget  => new BaboonJsPyModule[F](toPyTarget(t))
-      case t: CompilerTargetJS.RsTarget  => new BaboonJsRsModule[F](toRsTarget(t))
-      case t: CompilerTargetJS.TsTarget  => new BaboonJsTsModule[F](toTsTarget(t))
-      case t: CompilerTargetJS.KtTarget  => new BaboonJsKtModule[F](toKtTarget(t))
-      case t: CompilerTargetJS.JvTarget  => new BaboonJsJvModule[F](toJvTarget(t))
-      case t: CompilerTargetJS.DtTarget  => new BaboonJsDtModule[F](toDtTarget(t))
-      case t: CompilerTargetJS.SwTarget  => new BaboonJsSwModule[F](toSwTarget(t))
-      case t: CompilerTargetJS.GqlTarget => new BaboonJsGqlModule[F](toGqlTarget(t))
-      case t: CompilerTargetJS.OasTarget => new BaboonJsOasModule[F](toOasTarget(t))
+      case t: CompilerTarget.CSTarget  => new BaboonJsCSModule[F](t)
+      case t: CompilerTarget.ScTarget  => new BaboonJsScModule[F](t)
+      case t: CompilerTarget.PyTarget  => new BaboonJsPyModule[F](t)
+      case t: CompilerTarget.RsTarget  => new BaboonJsRsModule[F](t)
+      case t: CompilerTarget.TsTarget  => new BaboonJsTsModule[F](t)
+      case t: CompilerTarget.KtTarget  => new BaboonJsKtModule[F](t)
+      case t: CompilerTarget.JvTarget  => new BaboonJsJvModule[F](t)
+      case t: CompilerTarget.DtTarget  => new BaboonJsDtModule[F](t)
+      case t: CompilerTarget.SwTarget  => new BaboonJsSwModule[F](t)
+      case t: CompilerTarget.GqlTarget => new BaboonJsGqlModule[F](t)
+      case t: CompilerTarget.OasTarget => new BaboonJsOasModule[F](t)
     }
 
     Injector
@@ -1198,7 +1065,7 @@ object BaboonJS {
               logger.message(s"${target.id}: generating output...")
             }
             sources <- translator.translate(model)
-            files = sources.files.filter { case (_, file) => target.output.products.contains(file.product) }.map {
+            files = sources.files.filter { case (_, file) => target.output.targetPathFor(file).isDefined }.map {
               case (path, file) => OutputFileWithPath(path, file.content, file.product)
             }.toSeq
             _ <- F.maybeSuspend {
