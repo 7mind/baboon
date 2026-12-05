@@ -1375,6 +1375,7 @@ rm -rf "$TEST_DIR/sc-stub"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' \
   ./test/sc-stub/ "$TEST_DIR/sc-stub/"
 rsync -a ./test/sc-stub-either-overlay/ "$TEST_DIR/sc-stub/"
+rsync -a ./test/sc-stub-wiring-common/ "$TEST_DIR/sc-stub/"
 
 $BABOON_BIN \
   --model-dir ./baboon-compiler/src/test/resources/baboon/ \
@@ -1423,6 +1424,7 @@ rm -rf "$TEST_DIR/sc-stub"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' \
   ./test/sc-stub/ "$TEST_DIR/sc-stub/"
 rsync -a ./test/sc-stub-result-overlay/ "$TEST_DIR/sc-stub/"
+rsync -a ./test/sc-stub-wiring-common/ "$TEST_DIR/sc-stub/"
 
 $BABOON_BIN \
   --model-dir ./baboon-compiler/src/test/resources/baboon/ \
@@ -1471,6 +1473,7 @@ rm -rf "$TEST_DIR/sc-stub"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' \
   ./test/sc-stub/ "$TEST_DIR/sc-stub/"
 rsync -a ./test/sc-stub-outcome-overlay/ "$TEST_DIR/sc-stub/"
+rsync -a ./test/sc-stub-wiring-common/ "$TEST_DIR/sc-stub/"
 
 $BABOON_BIN \
   --model-dir ./baboon-compiler/src/test/resources/baboon/ \
@@ -1519,6 +1522,7 @@ rm -rf "$TEST_DIR/sc-stub"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' \
   ./test/sc-stub/ "$TEST_DIR/sc-stub/"
 rsync -a ./test/sc-stub-hkt-overlay/ "$TEST_DIR/sc-stub/"
+rsync -a ./test/sc-stub-wiring-common/ "$TEST_DIR/sc-stub/"
 
 $BABOON_BIN \
   --model-dir ./baboon-compiler/src/test/resources/baboon/ \
