@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 // @baboon:json-end
 
 /**
@@ -133,13 +132,15 @@ object AnyMetaCodec {
                 )
             )
         }
-        val kindInt = kindToken.intOrNull
-            ?: return Either.Left(
+        val kind = try {
+            BaboonJsonDecode.u08(kindToken).toByte()
+        } catch (e: Exception) {
+            return Either.Left(
                 BaboonCodecException.DecoderFailure(
-                    "AnyMetaCodec.readJson: invalid '$ANY_KIND_KEY' integer value"
+                    "AnyMetaCodec.readJson: invalid '$ANY_KIND_KEY' integer value: ${e.message}"
                 )
             )
-        val kind = kindInt.toByte()
+        }
 
         val domainResult = readOptString(json, ANY_DOMAIN_KEY, kind, DOMAIN_BIT, "domain")
         val domain = when (domainResult) {

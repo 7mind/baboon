@@ -52,34 +52,30 @@ class ScalarCodecEmitterTest extends AnyFlatSpec with Matchers {
   }
 
   private val kotlinJsonCases = List(
-    (bit, "value", "boolean"),
-    (i08, "value.toInt()", "int.toByte()"),
-    (i16, "value.toInt()", "int.toShort()"),
-    (i32, "value", "int"),
-    // i64/u64 travel as decimal strings; the u64 reader still accepts the older signed number.
-    (i64, "value.toString()", "long"),
-    (u08, "value.toInt()", "int.toUByte()"),
-    (u16, "value.toInt()", "int.toUShort()"),
-    (u32, "value.toLong()", "long.toUInt()"),
-    (u64, "value.toString()", null),
-    (f32, "value", "float"),
-    (f64, "value", "double"),
-    (str, "value", "content"),
+    (bit, "value", "wire.jsonPrimitive.boolean"),
+    (i08, "value.toInt()", "BaboonJsonDecode.i08(wire)"),
+    (i16, "value.toInt()", "BaboonJsonDecode.i16(wire)"),
+    (i32, "value", "BaboonJsonDecode.i32(wire)"),
+    // i64/u64 travel as decimal strings; the runtime reader still accepts the older numbers.
+    (i64, "value.toString()", "BaboonJsonDecode.i64(wire)"),
+    (u08, "value.toInt()", "BaboonJsonDecode.u08(wire)"),
+    (u16, "value.toInt()", "BaboonJsonDecode.u16(wire)"),
+    (u32, "value.toLong()", "BaboonJsonDecode.u32(wire)"),
+    (u64, "value.toString()", "BaboonJsonDecode.u64(wire)"),
+    (f32, "value", "wire.jsonPrimitive.float"),
+    (f64, "value", "wire.jsonPrimitive.double"),
+    (str, "value", "wire.jsonPrimitive.content"),
   )
 
-  "Kotlin scalar emission" should "retain JSON primitive narrowing and unsigned expressions on both platforms" in {
+  "Kotlin scalar emission" should "read integers through the range-checked runtime decoders and retain unsigned expressions on both platforms" in {
     List(false, true).foreach {
       multiplatform =>
         val emitter = new KtScalarCodecEmitter(new KtTypes(multiplatform))
         kotlinJsonCases.foreach {
-          case (id, value, accessor) =>
+          case (id, value, decoded) =>
             kotlin(emitter.jsonEncode(id, q"value")) shouldBe s"JsonPrimitive($value)"
-            if (accessor != null) kotlin(emitter.jsonDecode(id, q"wire")) shouldBe s"wire.jsonPrimitive.$accessor"
+            kotlin(emitter.jsonDecode(id, q"wire")) shouldBe decoded
         }
-        // u64's reader does not fit the `wire.jsonPrimitive.<accessor>` shape: the canonical form
-        // is the unsigned decimal string, and the fallback keeps the older signed number readable.
-        kotlin(emitter.jsonDecode(u64, q"wire")) shouldBe
-        "(wire.jsonPrimitive.content.toULongOrNull() ?: wire.jsonPrimitive.long.toULong())"
         kotlin(emitter.jsonEncode(bytes, q"value")) shouldBe "JsonPrimitive(value.toHexString())"
         kotlin(emitter.jsonDecode(bytes, q"wire")) shouldBe "ByteString.fromHexString(wire.jsonPrimitive.content)"
         kotlin(emitter.jsonEncode(uid, q"value")) shouldBe "JsonPrimitive(value.toString())"

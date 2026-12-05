@@ -106,6 +106,7 @@ object KtTypes {
   val baboonAnyMeta: KtType        = KtType(baboonRuntimePkg, "AnyMeta")
   val baboonAnyMetaCodec: KtType   = KtType(baboonRuntimePkg, "AnyMetaCodec")
   val baboonAnyJsonCodec: KtType   = KtType(baboonRuntimePkg, "BaboonAnyJsonCodec")
+  val baboonJsonDecode: KtType     = KtType(baboonRuntimePkg, "BaboonJsonDecode")
   val baboonAnyBinCodec: KtType    = KtType(baboonRuntimePkg, "BaboonAnyBinCodec")
   val baboonCodecException: KtType = KtType(baboonRuntimePkg, "BaboonCodecException")
   val baboonEither: KtType         = KtType(baboonRuntimePkg, "Either")
