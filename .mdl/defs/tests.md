@@ -1643,6 +1643,7 @@ $BABOON_BIN \
   --service-result-type="Result" \
   '--service-result-pattern=<$success, $error>'
 
+rsync -a ./test/ts-stub-wiring-common-overlay/ "$TEST_DIR/ts-stub/"
 rsync -a ./test/ts-stub-result-overlay/ "$TEST_DIR/ts-stub/"
 
 ret success:bool=true
@@ -1693,6 +1694,7 @@ $BABOON_BIN \
   --service-result-type="Outcome" \
   '--service-result-pattern=<$success>'
 
+rsync -a ./test/ts-stub-wiring-common-overlay/ "$TEST_DIR/ts-stub/"
 rsync -a ./test/ts-stub-outcome-overlay/ "$TEST_DIR/ts-stub/"
 
 ret success:bool=true
