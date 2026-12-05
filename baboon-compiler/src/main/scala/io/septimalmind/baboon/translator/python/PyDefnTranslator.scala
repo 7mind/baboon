@@ -60,24 +60,15 @@ object PyDefnTranslator {
     pyTreeTools: PyTreeTools,
   ) extends PyDefnTranslator[F] {
     override def translate(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslate(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslate(defn)
     }
 
     override def translateFixtures(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateFixtures(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateFixtures(defn)
     }
 
     override def translateTests(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateTests(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateTests(defn)
     }
 
     private def doTranslateTests(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {

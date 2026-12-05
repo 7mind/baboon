@@ -59,10 +59,7 @@ object ScDefnTranslator {
     import ScTypes.*
 
     override def translate(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslate(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslate(defn)
     }
 
     private def doTranslate(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -109,10 +106,7 @@ object ScDefnTranslator {
     }
 
     override def translateFixtures(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateFixtures(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateFixtures(defn)
     }
 
     private def doTranslateFixtures(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -140,10 +134,7 @@ object ScDefnTranslator {
     }
 
     override def translateTests(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateTest(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateTest(defn)
     }
     private def doTranslateTest(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
       val srcRef = domainTypes.toScTypeRefKeepForeigns(defn.id)
