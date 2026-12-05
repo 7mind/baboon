@@ -1,7 +1,7 @@
 package io.septimalmind.baboon.translator.typescript
 
 import io.septimalmind.baboon.CompilerTarget.TsTarget
-import io.septimalmind.baboon.translator.typescript.TsTypes.{tsBaboonCodecContext, tsBaboonDateTimeOffset, tsBaboonDateTimeUtc, tsBaboonDecimal, tsBaboonDecoderFailure, tsBaboonEncoderFailure, tsBaboonLazy, tsBinTools, tsDecodeAnyJsonField, tsEncodeAnyJsonField}
+import io.septimalmind.baboon.translator.typescript.TsTypes.{tsBaboonCodecContext, tsBaboonDateTimeOffset, tsBaboonDateTimeUtc, tsBaboonDecimal, tsBaboonDecoderFailure, tsBaboonEncoderFailure, tsBaboonJsonDecode, tsBaboonLazy, tsBinTools, tsDecodeAnyJsonField, tsEncodeAnyJsonField}
 import io.septimalmind.baboon.translator.typescript.TsValue.TsType
 import io.septimalmind.baboon.typer.BaboonEnquiries
 import io.septimalmind.baboon.typer.model.*
@@ -364,10 +364,14 @@ class TsJsonCodecGenerator(
       id match {
         case TypeId.Builtins.bit =>
           q"""((__r: string) => { if (__r === "true") return true; if (__r === "false") return false; throw new $tsBaboonDecoderFailure("malformed key: " + __r); })($ref)"""
-        case TypeId.Builtins.i08 | TypeId.Builtins.i16 | TypeId.Builtins.i32 | TypeId.Builtins.u08 | TypeId.Builtins.u16 | TypeId.Builtins.u32 =>
-          q"""((__r: string) => { const __n = parseInt(__r, 10); if (Number.isNaN(__n) || String(__n) !== __r) throw new $tsBaboonDecoderFailure("malformed key: " + __r); return __n; })($ref)"""
-        case TypeId.Builtins.i64 | TypeId.Builtins.u64 =>
-          q"""((__r: string) => { try { return BigInt(__r); } catch (_e) { throw new $tsBaboonDecoderFailure("malformed key: " + __r); } })($ref)"""
+        case TypeId.Builtins.i08 => q"$tsBaboonJsonDecode.keyI08($ref)"
+        case TypeId.Builtins.i16 => q"$tsBaboonJsonDecode.keyI16($ref)"
+        case TypeId.Builtins.i32 => q"$tsBaboonJsonDecode.keyI32($ref)"
+        case TypeId.Builtins.i64 => q"$tsBaboonJsonDecode.keyI64($ref)"
+        case TypeId.Builtins.u08 => q"$tsBaboonJsonDecode.keyU08($ref)"
+        case TypeId.Builtins.u16 => q"$tsBaboonJsonDecode.keyU16($ref)"
+        case TypeId.Builtins.u32 => q"$tsBaboonJsonDecode.keyU32($ref)"
+        case TypeId.Builtins.u64 => q"$tsBaboonJsonDecode.keyU64($ref)"
         case TypeId.Builtins.f32 | TypeId.Builtins.f64 =>
           q"""((__r: string) => { const __n = parseFloat(__r); if (Number.isNaN(__n)) throw new $tsBaboonDecoderFailure("malformed key: " + __r); return __n; })($ref)"""
         case TypeId.Builtins.f128 =>

@@ -252,7 +252,15 @@ export const AnyMetaCodec = Object.freeze({
                 ),
             };
         }
-        const kind = kindNode & 0xFF;
+        if (kindNode < 0 || kindNode > 0xFF) {
+            return {
+                tag: "Left",
+                value: new BaboonDecoderFailure(
+                    `AnyMetaCodec.readJson: '${AnyMetaCodec.ANY_KIND_KEY}' value out of u8 range: ${kindNode}`,
+                ),
+            };
+        }
+        const kind = kindNode;
 
         const domainResult = readOptString(obj, AnyMetaCodec.ANY_DOMAIN_KEY, kind, DOMAIN_BIT, "domain");
         if (domainResult.tag === "Left") return domainResult;
