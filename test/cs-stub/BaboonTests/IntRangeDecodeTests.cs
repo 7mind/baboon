@@ -1,9 +1,9 @@
 // A JSON integer outside the range of its type is a decode failure, never another value
 // (docs/json-codecs.md, "Integer ranges").
 //
-// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: maps keyed
-// by integers); generated symbols are produced by mdl :test-gen-regular-adt under
-// target/test-regular/cs-stub/.
+// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: a map
+// keyed by every integer type); generated symbols are produced by mdl :test-gen-regular-adt
+// under target/test-regular/cs-stub/.
 #nullable enable
 
 using System;
@@ -44,12 +44,13 @@ namespace ConversionsTest
             ["i16"] = new("mi16", short.MinValue, short.MaxValue, v => v.Mi16.Keys.Select(k => (BigInteger)k)),
             ["i32"] = new("mi32", int.MinValue, int.MaxValue, v => v.Mi32.Keys.Select(k => (BigInteger)k)),
             ["i64"] = new("mi64", long.MinValue, long.MaxValue, v => v.Mi64.Keys.Select(k => (BigInteger)k)),
+            ["u08"] = new("mu08", byte.MinValue, byte.MaxValue, v => v.Mu08.Keys.Select(k => (BigInteger)k)),
+            ["u16"] = new("mu16", ushort.MinValue, ushort.MaxValue, v => v.Mu16.Keys.Select(k => (BigInteger)k)),
+            ["u32"] = new("mu32", uint.MinValue, uint.MaxValue, v => v.Mu32.Keys.Select(k => (BigInteger)k)),
             ["u64"] = new("mu64", ulong.MinValue, ulong.MaxValue, v => v.Mu64.Keys.Select(k => (BigInteger)k)),
         };
 
         private static readonly string[] Types = { "i08", "i16", "i32", "i64", "u08", "u16", "u32", "u64" };
-
-        private static readonly string[] KeyTypes = { "i08", "i16", "i32", "i64", "u64" };
 
         // The 64-bit types travel as decimal strings; the decoders read the JSON-number form as well.
         private static IEnumerable<string> WireForms(string tpe, BigInteger value)
@@ -175,7 +176,7 @@ namespace ConversionsTest
             Assert.That(Members["u64"].Read(DecodeValues("u64", $"\"{literal}\"")), Is.EqualTo(BigInteger.Parse(literal)));
         }
 
-        [TestCaseSource(nameof(KeyTypes))]
+        [TestCaseSource(nameof(Types))]
         public void TheLeastAndTheGreatestMapKeyDecode(string tpe)
         {
             foreach (var key in new[] { Keys[tpe].Min, Keys[tpe].Max })
@@ -184,13 +185,13 @@ namespace ConversionsTest
             }
         }
 
-        [TestCaseSource(nameof(KeyTypes))]
+        [TestCaseSource(nameof(Types))]
         public void TheMapKeyBelowTheLeastIsRefused(string tpe)
         {
             AssertKeyRefused(tpe, Keys[tpe].Min - 1);
         }
 
-        [TestCaseSource(nameof(KeyTypes))]
+        [TestCaseSource(nameof(Types))]
         public void TheMapKeyAboveTheGreatestIsRefused(string tpe)
         {
             AssertKeyRefused(tpe, Keys[tpe].Max + 1);

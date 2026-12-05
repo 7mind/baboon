@@ -1,8 +1,8 @@
 // A JSON integer outside the range of its type is a decode failure, never another value
 // (docs/json-codecs.md, "Integer ranges").
 //
-// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: maps keyed
-// by integers); generated symbols are produced by mdl :test-gen-regular-adt.
+// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: a map
+// keyed by every integer type); generated symbols are produced by mdl :test-gen-regular-adt.
 package runtime;
 
 import baboon.runtime.shared.BaboonCodecContext;
@@ -70,6 +70,9 @@ public class IntRangeDecodeTest {
         KEYS.put("i16", new Key("mi16", BigInteger.valueOf(Short.MIN_VALUE), BigInteger.valueOf(Short.MAX_VALUE), v -> keysOf(v.mi16())));
         KEYS.put("i32", new Key("mi32", BigInteger.valueOf(Integer.MIN_VALUE), BigInteger.valueOf(Integer.MAX_VALUE), v -> keysOf(v.mi32())));
         KEYS.put("i64", new Key("mi64", BigInteger.valueOf(Long.MIN_VALUE), BigInteger.valueOf(Long.MAX_VALUE), v -> keysOf(v.mi64())));
+        KEYS.put("u08", new Key("mu08", BigInteger.ZERO, unsignedMax(Byte.SIZE), v -> keysOf(v.mu08())));
+        KEYS.put("u16", new Key("mu16", BigInteger.ZERO, unsignedMax(Short.SIZE), v -> keysOf(v.mu16())));
+        KEYS.put("u32", new Key("mu32", BigInteger.ZERO, unsignedMax(Integer.SIZE), v -> keysOf(v.mu32())));
         KEYS.put("u64", new Key("mu64", BigInteger.ZERO, unsignedMax(Long.SIZE),
             v -> v.mu64().keySet().stream().map(IntRangeDecodeTest::u64).collect(Collectors.toList())));
     }
@@ -261,7 +264,7 @@ public class IntRangeDecodeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"i08", "i16", "i32", "i64", "u64"})
+    @ValueSource(strings = {"i08", "i16", "i32", "i64", "u08", "u16", "u32", "u64"})
     void theLeastAndTheGreatestMapKeyDecode(String tpe) throws Exception {
         var k = KEYS.get(tpe);
         for (var key : List.of(k.min(), k.max())) {
@@ -270,14 +273,32 @@ public class IntRangeDecodeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"i08", "i16", "i32", "i64", "u64"})
+    @ValueSource(strings = {"i08", "i16", "i32", "i64", "u08", "u16", "u32", "u64"})
     void theMapKeyBelowTheLeastIsRefused(String tpe) throws Exception {
         assertKeyRefused(tpe, KEYS.get(tpe).min().subtract(BigInteger.ONE));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"i08", "i16", "i32", "i64", "u64"})
+    @ValueSource(strings = {"i08", "i16", "i32", "i64", "u08", "u16", "u32", "u64"})
     void theMapKeyAboveTheGreatestIsRefused(String tpe) throws Exception {
         assertKeyRefused(tpe, KEYS.get(tpe).max().add(BigInteger.ONE));
+    }
+
+    // 2^64 + 1 wraps to 1 when narrowed.
+    @ParameterizedTest
+    @ValueSource(strings = {"i08", "i16", "i32", "i64", "u08", "u16", "u32", "u64"})
+    void aMapKeyThatNarrowingWouldBringIntoTheRangeIsRefused(String tpe) throws Exception {
+        assertKeyRefused(tpe, BigInteger.ONE.shiftLeft(Long.SIZE).add(BigInteger.ONE));
+    }
+
+    // The carriers of these three types hold values beyond their ranges, so the runtime checks the
+    // key itself and names the type; the other keys are refused by the parser of their carrier.
+    @ParameterizedTest
+    @ValueSource(strings = {"u08", "u16", "u32"})
+    void aNarrowUnsignedMapKeyOutOfRangeIsADecoderFailureThatNamesTheType(String tpe) {
+        for (var key : List.of(BigInteger.ONE.negate(), KEYS.get(tpe).max().add(BigInteger.ONE))) {
+            var failure = assertThrows(BaboonCodecException.DecoderFailure.class, () -> decodeKeys(tpe, key));
+            assertTrue(failure.getMessage().contains(tpe + " out of range"), failure.getMessage());
+        }
     }
 }

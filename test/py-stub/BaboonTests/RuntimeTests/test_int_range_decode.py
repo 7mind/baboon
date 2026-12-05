@@ -1,10 +1,12 @@
 # A JSON integer outside the range of its type is a decode failure, never another value
 # (docs/json-codecs.md, "Integer ranges").
 #
-# Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: maps keyed
-# by integers); generated symbols are produced by mdl :test-gen-regular-adt.
+# Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: a map
+# keyed by every integer type); generated symbols are produced by mdl :test-gen-regular-adt.
 
 import unittest
+
+from pydantic import ValidationError
 
 from BaboonDefinitions.Generated.baboon_codecs import BaboonCodecContext
 from BaboonDefinitions.Generated.baboon_service_wiring import BaboonMethodId, BaboonWiringException
@@ -23,7 +25,7 @@ def unsigned(bits: int) -> tuple[int, int]:
     return 0, (1 << bits) - 1
 
 
-# type -> (least, greatest); the member of IntValues is "v" + type.
+# type -> (least, greatest); the member of IntValues is "v" + type, the map of IntKeys "m" + type.
 RANGES = {
     "i08": signed(8),
     "i16": signed(16),
@@ -34,9 +36,6 @@ RANGES = {
     "u32": unsigned(32),
     "u64": unsigned(64),
 }
-
-# The types IntKeys has a map keyed by; the map is "m" + type.
-KEY_TYPES = ("i08", "i16", "i32", "i64", "u64")
 
 
 # The 64-bit types travel as decimal strings; the decoders read the JSON-number form as well.
@@ -52,7 +51,7 @@ class IntRangeDecodeTest(unittest.TestCase):
         return getattr(IntValues_JsonCodec.instance().decode(self.ctx, "{" + fields + "}"), "v" + tpe)
 
     def decode_keys(self, tpe: str, key: int) -> list[int]:
-        fields = ",".join(f'"m{other}":' + ('{"%d":"v"}' % key if other == tpe else "{}") for other in KEY_TYPES)
+        fields = ",".join(f'"m{other}":' + ('{"%d":"v"}' % key if other == tpe else "{}") for other in RANGES)
         return list(getattr(IntKeys_JsonCodec.instance().decode(self.ctx, "{" + fields + "}"), "m" + tpe).keys())
 
     def assert_refused(self, tpe: str, literal: str):
@@ -123,16 +122,26 @@ class IntRangeDecodeTest(unittest.TestCase):
                 self.assertEqual(int(literal), self.decode_value(tpe, literal))
 
     def test_the_least_and_the_greatest_map_key_decode(self):
-        for tpe in KEY_TYPES:
-            for key in RANGES[tpe]:
+        for tpe, bounds in RANGES.items():
+            for key in bounds:
                 with self.subTest(tpe=tpe, key=key):
                     self.assertEqual([key], self.decode_keys(tpe, key))
 
     def test_a_map_key_below_the_least_or_above_the_greatest_is_refused(self):
-        for tpe in KEY_TYPES:
-            least, greatest = RANGES[tpe]
+        for tpe, (least, greatest) in RANGES.items():
             self.assert_key_refused(tpe, least - 1)
             self.assert_key_refused(tpe, greatest + 1)
+            # 2**64 + 1 wraps to 1 when narrowed.
+            self.assert_key_refused(tpe, (1 << 64) + 1)
+
+    # A Python `int` holds values beyond the range of every type, so the range is a constraint of
+    # the key's type, and pydantic reports the key that breaks it.
+    def test_a_narrow_unsigned_map_key_out_of_range_is_a_validation_error(self):
+        for tpe in ("u08", "u16", "u32"):
+            for key in (-1, RANGES[tpe][1] + 1, (1 << 64) + 1):
+                with self.subTest(tpe=tpe, key=key):
+                    with self.assertRaises(ValidationError):
+                        self.decode_keys(tpe, key)
 
     # The range belongs to the type of the member, so it holds for a model built in code as well.
     def test_a_model_is_not_constructed_with_a_value_out_of_range(self):

@@ -543,7 +543,7 @@ func createBuiltinMapKeyHolderSample() -> BuiltinMapKeyHolder {
     return BuiltinMapKeyHolder(
         mi32: [Int32(42): "v32"],
         mi64: [Int64(9223372036854775807): "vmax"],
-        mu32: [UInt32(7): "vu32"],
+        mu32: [UInt32.max: "vu32"],
         // PR-28.4 (M28): u64 = UInt64.max → canonical "18446744073709551615".
         mu64: [UInt64.max: "vu64max"],
         mbit: [true: "vt"],

@@ -590,7 +590,7 @@ fn create_builtin_map_key_holder_sample() -> BuiltinMapKeyHolder {
     let mut mi64: BTreeMap<i64, String> = BTreeMap::new();
     mi64.insert(9223372036854775807, "vmax".to_string());
     let mut mu32: BTreeMap<u32, String> = BTreeMap::new();
-    mu32.insert(7, "vu32".to_string());
+    mu32.insert(u32::MAX, "vu32".to_string());
     // PR-28.4: u64::MAX exercises canonical unsigned wire form. Single-entry
     // map matches the fixture pattern (PR-28.4-D02).
     let mut mu64: BTreeMap<u64, String> = BTreeMap::new();

@@ -110,7 +110,7 @@ namespace ConvTest
         {
             var mi32 = new Dictionary<int, string> { { 42, "v32" } };
             var mi64 = new Dictionary<long, string> { { 9223372036854775807L, "vmax" } };
-            var mu32 = new Dictionary<uint, string> { { 7u, "vu32" } };
+            var mu32 = new Dictionary<uint, string> { { uint.MaxValue, "vu32" } };
             // PR-28.4 (M28): UInt64.MaxValue exercises canonical unsigned
             // wire form "18446744073709551615". Single-entry map matches
             // the fixture pattern (PR-28.4-D02).

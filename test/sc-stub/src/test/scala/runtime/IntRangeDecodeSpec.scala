@@ -138,10 +138,15 @@ class IntRangeDecodeSpec extends AnyFunSuite {
     Key("mi16", "i16", BigInt(Short.MinValue.toInt), BigInt(Short.MaxValue.toInt), v => v.mi16.keySet.map(k => BigInt(k.toInt))),
     Key("mi32", "i32", BigInt(Int.MinValue), BigInt(Int.MaxValue), v => v.mi32.keySet.map(k => BigInt(k))),
     Key("mi64", "i64", BigInt(Long.MinValue), BigInt(Long.MaxValue), v => v.mi64.keySet.map(k => BigInt(k))),
+    Key("mu08", "u08", BigInt(0), unsignedMax(java.lang.Byte.SIZE), v => v.mu08.keySet.map(k => BigInt(java.lang.Byte.toUnsignedInt(k)))),
+    Key("mu16", "u16", BigInt(0), unsignedMax(java.lang.Short.SIZE), v => v.mu16.keySet.map(k => BigInt(java.lang.Short.toUnsignedInt(k)))),
+    Key("mu32", "u32", BigInt(0), unsignedMax(java.lang.Integer.SIZE), v => v.mu32.keySet.map(k => BigInt(java.lang.Integer.toUnsignedLong(k)))),
     Key("mu64", "u64", BigInt(0), unsignedMax(java.lang.Long.SIZE), v => v.mu64.keySet.map(k => BigInt(java.lang.Long.toUnsignedString(k)))),
   )
 
-  private def decodeKeys(k: Key, key: BigInt): Either[Throwable, IntKeys] = {
+  private def decodeKeys(k: Key, key: BigInt): Either[Throwable, IntKeys] = decodeSpelledKey(k, key.toString)
+
+  private def decodeSpelledKey(k: Key, key: String): Either[Throwable, IntKeys] = {
     val fields = keys.map(other => s""""${other.name}":${if (other.name == k.name) s"""{"$key":"v"}""" else "{}"}""")
     IntKeys_JsonCodec.instance.decode(ctx, json(fields.mkString("{", ",", "}")))
   }
@@ -165,5 +170,33 @@ class IntRangeDecodeSpec extends AnyFunSuite {
       test(s"${k.tpe}: the map key above the greatest is refused") {
         assertKeyRefused(k, k.max + 1)
       }
+  }
+
+  // `Byte.parseByte` and its like, which read the keys of `u08`, `u16` and `u32` before they were
+  // held to the unsigned range, take a sign and leading zeros; so does `BigInt`, which reads them now.
+  test("an unsigned map key with a plus sign, with leading zeros or spelled -0 decodes as before") {
+    for {
+      k                 <- keys.filter(_.tpe.startsWith("u"))
+      (spelling, value) <- List("+7" -> 7, "007" -> 7, "-0" -> 0)
+    } assert(decodeSpelledKey(k, spelling).map(k.read) == Right(Set(BigInt(value))), s"${k.tpe}: key $spelling")
+  }
+
+  // The carrier of an unsigned type is signed, and its greatest value is -1 there; the key on the
+  // wire is the unsigned decimal form, which is what every other backend writes and reads.
+  test("the greatest key of every unsigned type is written in its unsigned decimal form") {
+    val greatest = IntKeys(
+      mi08 = Map.empty,
+      mi16 = Map.empty,
+      mi32 = Map.empty,
+      mi64 = Map.empty,
+      mu08 = Map(-1.toByte -> "v"),
+      mu16 = Map(-1.toShort -> "v"),
+      mu32 = Map(-1 -> "v"),
+      mu64 = Map(-1L -> "v"),
+    )
+    val written = IntKeys_JsonCodec.instance.encode(ctx, greatest)
+    val keysOf  = keys.filter(_.tpe.startsWith("u")).map(k => k.tpe -> written.hcursor.downField(k.name).keys.map(_.toList))
+    assert(keysOf == keys.filter(_.tpe.startsWith("u")).map(k => k.tpe -> Some(List(k.max.toString))))
+    assert(IntKeys_JsonCodec.instance.decode(ctx, written) == Right(greatest))
   }
 }

@@ -1,8 +1,8 @@
 // A JSON integer outside the range of its type is a decode failure, never another value
 // (docs/json-codecs.md, "Integer ranges").
 //
-// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: maps keyed
-// by integers); generated symbols are produced by mdl :test-gen-regular-adt.
+// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: a map
+// keyed by every integer type); generated symbols are produced by mdl :test-gen-regular-adt.
 
 use baboon_rs_stub::my::ok::intrange::int_keys::IntKeys;
 use baboon_rs_stub::my::ok::intrange::int_values::IntValues;
@@ -41,6 +41,9 @@ fn keys() -> Vec<Key> {
         Key { tpe: "i16", min: i16::MIN as i128, max: i16::MAX as i128, keys: |v| v.mi16.keys().map(|k| *k as i128).collect() },
         Key { tpe: "i32", min: i32::MIN as i128, max: i32::MAX as i128, keys: |v| v.mi32.keys().map(|k| *k as i128).collect() },
         Key { tpe: "i64", min: i64::MIN as i128, max: i64::MAX as i128, keys: |v| v.mi64.keys().map(|k| *k as i128).collect() },
+        Key { tpe: "u08", min: u8::MIN as i128, max: u8::MAX as i128, keys: |v| v.mu08.keys().map(|k| *k as i128).collect() },
+        Key { tpe: "u16", min: u16::MIN as i128, max: u16::MAX as i128, keys: |v| v.mu16.keys().map(|k| *k as i128).collect() },
+        Key { tpe: "u32", min: u32::MIN as i128, max: u32::MAX as i128, keys: |v| v.mu32.keys().map(|k| *k as i128).collect() },
         Key { tpe: "u64", min: u64::MIN as i128, max: u64::MAX as i128, keys: |v| v.mu64.keys().map(|k| *k as i128).collect() },
     ]
 }

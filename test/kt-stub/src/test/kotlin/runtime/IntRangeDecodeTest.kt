@@ -1,8 +1,8 @@
 // A JSON integer outside the range of its type is a decode failure, never another value
 // (docs/json-codecs.md, "Integer ranges").
 //
-// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: maps keyed
-// by integers); generated symbols are produced by mdl :test-gen-regular-adt.
+// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: a map
+// keyed by every integer type); generated symbols are produced by mdl :test-gen-regular-adt.
 package runtime
 
 import baboon.runtime.shared.BaboonCodecContext
@@ -55,6 +55,9 @@ class IntRangeDecodeTest {
         "i16" to Key("mi16", big(Short.MIN_VALUE), big(Short.MAX_VALUE)) { it.mi16.keys.map(::big) },
         "i32" to Key("mi32", big(Int.MIN_VALUE), big(Int.MAX_VALUE)) { it.mi32.keys.map(::big) },
         "i64" to Key("mi64", big(Long.MIN_VALUE), big(Long.MAX_VALUE)) { it.mi64.keys.map(::big) },
+        "u08" to Key("mu08", big(UByte.MIN_VALUE), big(UByte.MAX_VALUE)) { it.mu08.keys.map(::big) },
+        "u16" to Key("mu16", big(UShort.MIN_VALUE), big(UShort.MAX_VALUE)) { it.mu16.keys.map(::big) },
+        "u32" to Key("mu32", big(UInt.MIN_VALUE), big(UInt.MAX_VALUE)) { it.mu32.keys.map(::big) },
         "u64" to Key("mu64", big(ULong.MIN_VALUE), big(ULong.MAX_VALUE)) { it.mu64.keys.map(::big) },
     )
 
@@ -276,7 +279,7 @@ class IntRangeDecodeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["i08", "i16", "i32", "i64", "u64"])
+    @ValueSource(strings = ["i08", "i16", "i32", "i64", "u08", "u16", "u32", "u64"])
     fun theLeastAndTheGreatestMapKeyDecode(tpe: String) {
         val k = keys.getValue(tpe)
         for (key in listOf(k.min, k.max)) {
@@ -285,13 +288,13 @@ class IntRangeDecodeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["i08", "i16", "i32", "i64", "u64"])
+    @ValueSource(strings = ["i08", "i16", "i32", "i64", "u08", "u16", "u32", "u64"])
     fun theMapKeyBelowTheLeastIsRefused(tpe: String) {
         assertKeyRefused(tpe, keys.getValue(tpe).min - BigInteger.ONE)
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["i08", "i16", "i32", "i64", "u64"])
+    @ValueSource(strings = ["i08", "i16", "i32", "i64", "u08", "u16", "u32", "u64"])
     fun theMapKeyAboveTheGreatestIsRefused(tpe: String) {
         assertKeyRefused(tpe, keys.getValue(tpe).max + BigInteger.ONE)
     }

@@ -1,8 +1,8 @@
 // A JSON integer outside the range of its type is a decode failure, never another value
 // (docs/json-codecs.md, "Integer ranges").
 //
-// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: maps keyed
-// by integers); generated symbols are produced by mdl :test-gen-regular-adt.
+// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: a map
+// keyed by every integer type); generated symbols are produced by mdl :test-gen-regular-adt.
 
 import 'dart:convert';
 
@@ -52,6 +52,9 @@ final keys = <String, Key>{
   'i16': Key(signedMin(16), signedMax(16), (v) => bigints(v.mi16.keys)),
   'i32': Key(signedMin(32), signedMax(32), (v) => bigints(v.mi32.keys)),
   'i64': Key(signedMin(64), signedMax(64), (v) => bigints(v.mi64.keys)),
+  'u08': Key(BigInt.zero, unsignedMax(8), (v) => bigints(v.mu08.keys)),
+  'u16': Key(BigInt.zero, unsignedMax(16), (v) => bigints(v.mu16.keys)),
+  'u32': Key(BigInt.zero, unsignedMax(32), (v) => bigints(v.mu32.keys)),
   'u64': Key(BigInt.zero, unsignedMax(64), (v) => v.mu64.keys.map(u64).toList()),
 };
 
@@ -208,7 +211,7 @@ void main() {
 
     // `int.parse` reads the keys and the string form of `i64`. It takes a hexadecimal literal, and
     // reads one from 2^63 up as the negative integer of the same bits.
-    for (final tpe in ['i08', 'i16', 'i32', 'i64']) {
+    for (final tpe in ['i08', 'i16', 'i32', 'i64', 'u08', 'u16', 'u32']) {
       test('$tpe: a hexadecimal map key from 2^63 up is refused', () {
         expect(acceptedSpelledKeys(tpe, ['0xffffffffffffffff', '0x8000000000000000']), isEmpty);
       });
@@ -230,6 +233,30 @@ void main() {
       expect(decodeValue('i64', '" 12 "'), equals(BigInt.from(12)));
       expect(decodeValue('i64', '"+5"'), equals(BigInt.from(5)));
     });
+
+    // The keys of the narrow unsigned types pass the range check of the runtime, which names the
+    // type; a hexadecimal key is read as `int.parse` reads it and is held to the same range.
+    for (final tpe in ['u08', 'u16', 'u32']) {
+      final max = keys[tpe]!.max;
+      final outOfRange = throwsA(isA<BaboonDecoderFailure>().having((e) => e.message, 'message', contains('$tpe out of range')));
+
+      test('$tpe: a map key out of range is a decoder failure that names the type', () {
+        expect(() => decodeSpelledKeys(tpe, '-1'), outOfRange);
+        expect(() => decodeKeys(tpe, max + BigInt.one), outOfRange);
+      });
+
+      test('$tpe: a hexadecimal map key decodes inside the range and is refused outside it', () {
+        expect(decodeSpelledKeys(tpe, '0x${max.toRadixString(16)}'), equals([max]));
+        expect(() => decodeSpelledKeys(tpe, '0x${(max + BigInt.one).toRadixString(16)}'), outOfRange);
+        expect(() => decodeSpelledKeys(tpe, '0xffffffffffffffff'), outOfRange);
+        expect(() => decodeSpelledKeys(tpe, '-0x1'), outOfRange);
+      });
+
+      // 2^64 + 1 wraps to 1 when narrowed. It is beyond the carrier, whose parser refuses it.
+      test('$tpe: a map key that narrowing would bring into the range is refused', () {
+        expect(acceptedSpelledKeys(tpe, ['18446744073709551617']), isEmpty);
+      });
+    }
 
     // The string form and the keys of `u64` were read exactly before: the greatest value in the
     // hexadecimal form is that value, and one more is out of range.

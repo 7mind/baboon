@@ -158,6 +158,16 @@ package baboon.runtime.shared {
             if (bi >= 0 && bi < scala.math.BigInt(2).pow(64)) Some(bi.toLong) else None
         }
     }
+    // Map keys of `u08`, `u16` and `u32` carry the unsigned decimal form as well, and a key
+    // outside 0 to the greatest value of the type is refused. circe's `decodeKeyByte`,
+    // `decodeKeyShort` and `decodeKeyInt` read the signed range of the carrier instead: they
+    // refuse "255" for a `u08` and read "-1" as that value.
+    private def decodeKeyUnsigned[T](bits: Int)(narrow: BigInt => T): KeyDecoder[T] = KeyDecoder.instance {
+      s => Try(BigInt(s)).toOption.filter(key => key >= 0 && key <= unsignedMax(bits)).map(narrow)
+    }
+    val decodeKeyU08: KeyDecoder[Byte]  = decodeKeyUnsigned(java.lang.Byte.SIZE)(_.toByte)
+    val decodeKeyU16: KeyDecoder[Short] = decodeKeyUnsigned(java.lang.Short.SIZE)(_.toShort)
+    val decodeKeyU32: KeyDecoder[Int]   = decodeKeyUnsigned(java.lang.Integer.SIZE)(_.toInt)
 
     trait BaboonGeneratedJsonCodec[T <: BaboonGenerated, TCodec <: BaboonJsonCodec[T]] {
       self: Base[T, TCodec] =>

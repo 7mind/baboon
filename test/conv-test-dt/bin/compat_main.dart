@@ -388,7 +388,7 @@ BuiltinMapKeyHolder _createBuiltinMapKeyHolderSample() {
   return BuiltinMapKeyHolder(
     mi32: {42: 'v32'},
     mi64: {9223372036854775807: 'vmax'},
-    mu32: {7: 'vu32'},
+    mu32: {4294967295: 'vu32'},
     // PR-28.4 (M28): u64 = -1 (signed-int encoding of UInt64.MaxValue).
     // Dart u64 maps to dt `int` (signed 64-bit); encoder converts via
     // BigInt.from(_).toUnsigned(64).toString() to canonical

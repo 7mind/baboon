@@ -1,8 +1,8 @@
 // A JSON integer outside the range of its type is a decode failure, never another value
 // (docs/json-codecs.md, "Integer ranges").
 //
-// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: maps keyed
-// by integers); generated symbols are produced by mdl :test-gen-regular-adt.
+// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: a map
+// keyed by every integer type); generated symbols are produced by mdl :test-gen-regular-adt.
 
 import { describe, expect, test } from "vitest";
 
@@ -43,6 +43,9 @@ const keys: Record<string, Key> = {
     i16: { ...signed(16n), keys: (v) => bigints(v.mi16.keys()) },
     i32: { ...signed(32n), keys: (v) => bigints(v.mi32.keys()) },
     i64: { ...signed(64n), keys: (v) => bigints(v.mi64.keys()) },
+    u08: { ...unsigned(8n), keys: (v) => bigints(v.mu08.keys()) },
+    u16: { ...unsigned(16n), keys: (v) => bigints(v.mu16.keys()) },
+    u32: { ...unsigned(32n), keys: (v) => bigints(v.mu32.keys()) },
     u64: { ...unsigned(64n), keys: (v) => bigints(v.mu64.keys()) },
 };
 
@@ -162,5 +165,21 @@ describe("JSON integers are decoded within the range of their type", () => {
 
     test.each(keyTypes)("%s: the map key above the greatest is refused", (tpe) => {
         expectRefused(acceptedKeys(tpe, [key(tpe).max + 1n]));
+    });
+
+    // 2^64 + 1 wraps to 1 when narrowed.
+    test.each(keyTypes)("%s: a map key that narrowing would bring into the range is refused", (tpe) => {
+        expectRefused(acceptedKeys(tpe, [(1n << 64n) + 1n]));
+    });
+
+    // A `number` holds values beyond the ranges of these three types, so the runtime checks the
+    // key itself and names the type. 2^64 + 1 is not the canonical form of any `number`, and is
+    // refused as malformed.
+    test.each(["u08", "u16", "u32"])("%s: a map key out of range is a decoder failure that names the type", (tpe) => {
+        for (const candidate of [-1n, key(tpe).max + 1n]) {
+            expect(() => decodeKeys(tpe, candidate)).toThrow(BaboonDecoderFailure);
+            expect(() => decodeKeys(tpe, candidate)).toThrow(`${tpe} out of range`);
+        }
+        expect(() => decodeKeys(tpe, (1n << 64n) + 1n)).toThrow(BaboonDecoderFailure);
     });
 });

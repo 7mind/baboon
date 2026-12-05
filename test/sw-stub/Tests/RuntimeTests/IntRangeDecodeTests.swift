@@ -1,8 +1,8 @@
 // A JSON integer outside the range of its type is a decode failure, never another value
 // (docs/json-codecs.md, "Integer ranges").
 //
-// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: maps keyed
-// by integers); generated symbols are produced by mdl :test-gen-regular-adt.
+// Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: a map
+// keyed by every integer type); generated symbols are produced by mdl :test-gen-regular-adt.
 
 import XCTest
 import Foundation
@@ -44,6 +44,9 @@ final class IntRangeDecodeTests: XCTestCase {
         Key(tpe: "i16", min: Decimal(Int16.min), max: Decimal(Int16.max), keys: { $0.mi16.keys.map { Decimal($0) } }),
         Key(tpe: "i32", min: Decimal(Int32.min), max: Decimal(Int32.max), keys: { $0.mi32.keys.map { Decimal($0) } }),
         Key(tpe: "i64", min: Decimal(Int64.min), max: Decimal(Int64.max), keys: { $0.mi64.keys.map { Decimal($0) } }),
+        Key(tpe: "u08", min: Decimal(UInt8.min), max: Decimal(UInt8.max), keys: { $0.mu08.keys.map { Decimal($0) } }),
+        Key(tpe: "u16", min: Decimal(UInt16.min), max: Decimal(UInt16.max), keys: { $0.mu16.keys.map { Decimal($0) } }),
+        Key(tpe: "u32", min: Decimal(UInt32.min), max: Decimal(UInt32.max), keys: { $0.mu32.keys.map { Decimal($0) } }),
         Key(tpe: "u64", min: Decimal(UInt64.min), max: Decimal(UInt64.max), keys: { $0.mu64.keys.map { Decimal($0) } }),
     ]
 

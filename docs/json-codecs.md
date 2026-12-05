@@ -125,8 +125,11 @@ The rule holds for member values, collection elements and map keys, for both wir
 - In Python the range is a constraint of the member's type (`BaboonI08` … `BaboonU64` in
   `baboon_runtime_shared.py`), so pydantic refuses an out‑of‑range integer when a model is
   constructed in code as well as when it is decoded.
-- The Scala backend writes and reads map keys of `u08`, `u16` and `u32` in the signed form of
-  their carrier (`"-1"` for 255), which no other backend does. Its `u64` keys are unsigned.
+- A map key of an unsigned type is written in its unsigned decimal form by every backend (`"255"`
+  for the greatest `u08`) and read from 0 to the greatest value of the type; a negative key is
+  refused. The Scala backend up to 0.0.201 wrote the keys of `u08`, `u16` and `u32` in the signed
+  form of their carrier instead (`"-1"` for 255), so a document it wrote with such a key in the
+  upper half of the type is refused by every reader now, the Scala one included.
 
 ## Map keys
 

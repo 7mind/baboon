@@ -499,6 +499,16 @@ class Test_CrossLanguageCompat extends AnyFlatSpec {
     }
   }
 
+  // What the backends wrote is the canonical document, so reading that document is reading
+  // each of them. Its unsigned keys are the greatest values of `u32` and `u64`, which the
+  // signed Scala carriers hold as -1.
+  it should "decode in Scala, the greatest unsigned keys included" in {
+    val canonical = parse(canonicalM26Json).getOrElse(fail("failed to parse canonical m26"))
+    val decoded   = convtest.m26builtinkeys.BuiltinMapKeyHolder_JsonCodec.instance.decode(BaboonCodecContext.Default, canonical)
+    assert(decoded.map(_.mu32) == Right(Map(-1 -> "vu32")))
+    assert(decoded.map(_.mu64) == Right(Map(-1L -> "vu64max")))
+  }
+
   // Swift uses JSONSerialization with `.sortedKeys` for deterministic output, which
   // alphabetises the outer DTO keys — diverging from the 9-backend definition-order
   // canonical. The wire content is semantically identical; assert parse-equivalence.
@@ -519,6 +529,16 @@ class Test_CrossLanguageCompat extends AnyFlatSpec {
     val actual = new String(Files.readAllBytes(file), StandardCharsets.UTF_8)
     assert(actual.nonEmpty, "python m26 JSON empty")
     assert(parse(actual).isRight, s"python m26 JSON unparseable: $actual")
+  }
+
+  // The Python document is not compared with the canonical one, so the form of its unsigned keys
+  // is held here: the greatest `u32` and `u64` in their unsigned decimal form, as the other nine
+  // write them.
+  it should "carry the greatest unsigned keys in their unsigned decimal form for backend [python]" in {
+    val file   = baseDir.resolve("python-json/m26-builtin-map-keys.json")
+    val actual = parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8)).getOrElse(fail("python m26 JSON unparseable"))
+    assert(actual.hcursor.downField("mu32").keys.map(_.toList) == Some(List("4294967295")))
+    assert(actual.hcursor.downField("mu64").keys.map(_.toList) == Some(List("18446744073709551615")))
   }
 
   // PR-28.4 (M28): Python's runtime `write_datetime` writes a different `kind`

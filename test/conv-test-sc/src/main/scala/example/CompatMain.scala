@@ -91,14 +91,16 @@ object CompatMain {
 
   // PR-26.5 (M26) — non-string builtin map-key cross-language fixture.
   // Canonical single-entry maps; each key uses the canonical string form
-  // produced by `value.toString` across all 10 backends for the safe subset
-  // (i32/i64 with positive values; u32/u64 with small positive values to
-  // avoid Scala signed-Long unsigned-encoding divergence; bit; uid).
+  // produced across all 10 backends (i32/i64 with positive values; u32 and
+  // u64 with their greatest values, which the signed Scala carriers hold as
+  // -1; bit; uid).
   private def createBuiltinMapKeyHolderSample(): BuiltinMapKeyHolder = {
     BuiltinMapKeyHolder(
       mi32 = Map(42 -> "v32"),
       mi64 = Map(9223372036854775807L -> "vmax"),
-      mu32 = Map(7 -> "vu32"),
+      // u32 = -1 is the signed Int that carries the greatest u32 (4294967295);
+      // the key on the wire is the unsigned decimal form, as for u64 below.
+      mu32 = Map(-1 -> "vu32"),
       // PR-28.4 (M28): u64 = -1L is the signed Java Long encoding of
       // UInt64.MaxValue (18446744073709551615). Single-entry map matches
       // the 5/8 fixture pattern; multi-entry pairs trigger latent sort
