@@ -7,8 +7,12 @@
 import unittest
 
 from BaboonDefinitions.Generated.baboon_codecs import BaboonCodecContext
+from BaboonDefinitions.Generated.baboon_service_wiring import BaboonMethodId, BaboonWiringException
 from BaboonDefinitions.Generated.my.ok.intrange.IntKeys import IntKeys_JsonCodec
 from BaboonDefinitions.Generated.my.ok.intrange.IntValues import IntValues, IntValues_JsonCodec
+from BaboonDefinitions.Generated.my.ok.m29.IntStrCrud import IntStrCrud
+from BaboonDefinitions.Generated.my.ok.m29.IntStrCrud_Client import IntStrCrudClient
+from BaboonDefinitions.Generated.my.ok.m29.IntStrCrud_Wiring import invoke_json_IntStrCrud
 
 
 def signed(bits: int) -> tuple[int, int]:
@@ -144,6 +148,64 @@ class IntRangeDecodeTest(unittest.TestCase):
                     except Exception:
                         continue
                     self.fail(f"{tpe}: constructed with {getattr(constructed, 'v' + tpe)}")
+
+
+class Recorder(IntStrCrud):
+    def __init__(self):
+        self.received = []
+
+    def get(self, arg):
+        self.received.append(arg)
+        return "v"
+
+    def put(self, arg):
+        raise NotImplementedError
+
+
+# A scalar argument or result of a service method does not pass through a model. Uses the
+# my.ok.m29 fixture (IntStrCrud: get(i32): str, put(str): i32).
+class IntRangeServiceScalarTest(unittest.TestCase):
+    ctx = BaboonCodecContext.Compact
+
+    def received_by_get(self, data: str):
+        impl = Recorder()
+        invoke_json_IntStrCrud(BaboonMethodId("IntStrCrud", "get"), data, impl, self.ctx)
+        return impl.received[0]
+
+    def returned_by_put(self, data: str):
+        client = IntStrCrudClient(lambda service, method, sent: b"", lambda service, method, sent: data, self.ctx)
+        return client.put_json("v")
+
+    # What `json.loads` gave is what the handler always received: `1.0` is a float there.
+    CASES = [("1", 1), ("1.0", 1.0), ("1.5", 1.5), ('"5"', "5"), ("-2147483648", -2147483648), ("2147483647", 2147483647)]
+    OUT_OF_RANGE = ["2147483648", "-2147483649", "4294967297", "2147483648.0", "1e10"]
+
+    def test_a_narrow_scalar_argument_reaches_the_handler_as_json_gave_it(self):
+        for data, expected in self.CASES:
+            with self.subTest(data=data):
+                received = self.received_by_get(data)
+                self.assertEqual((type(expected), expected), (type(received), received))
+
+    def test_a_narrow_scalar_argument_out_of_range_is_refused(self):
+        for data in self.OUT_OF_RANGE:
+            with self.subTest(data=data):
+                with self.assertRaises(BaboonWiringException):
+                    self.received_by_get(data)
+
+    def test_a_narrow_scalar_result_reaches_the_caller_as_json_gave_it(self):
+        for data, expected in self.CASES:
+            with self.subTest(data=data):
+                returned = self.returned_by_put(data)
+                self.assertEqual((type(expected), expected), (type(returned), returned))
+
+    def test_a_narrow_scalar_result_out_of_range_is_refused(self):
+        for data in self.OUT_OF_RANGE:
+            with self.subTest(data=data):
+                try:
+                    returned = self.returned_by_put(data)
+                except Exception:
+                    continue
+                self.fail(f"i32: result {data} returned as {returned!r}")
 
 
 if __name__ == "__main__":

@@ -53,8 +53,16 @@ _BABOON_INTEGERS = {
 
 
 def int_from_json(tpe: str, value: Any) -> int:
-    """Decodes an integer of the Baboon type `tpe` outside a model with the validator a model field uses."""
+    """Decodes an `i64`/`u64` outside a model with the validator a model field of the type `tpe` uses."""
     return _BABOON_INTEGERS[tpe].validate_python(value)
+
+
+def int_in_range(tpe: str, value: Any) -> Any:
+    """Hands a narrow integer outside a model on as `json.loads` gave it, which is what a handler
+    always received (`1.0` stays a float), unless it is a number outside the range of `tpe`."""
+    if isinstance(value, (int, float)):
+        _BABOON_INTEGERS[tpe].validate_python(int(value))
+    return value
 
 # space, TAB, LF, VT, FF, CR, ':' and '-'
 _HEX_SEPARATORS = frozenset(chr(c) for c in (0x20, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x3A, 0x2D))

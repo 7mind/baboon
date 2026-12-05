@@ -127,6 +127,7 @@ object PyTypes {
   val pyBaboonBytes  = PyType(pyBaboonSharedRuntimeModule, "BaboonBytes")
   val pyBytesFromHex = PyType(pyBaboonSharedRuntimeModule, "bytes_from_hex")
   val pyIntFromJson  = PyType(pyBaboonSharedRuntimeModule, "int_from_json")
+  val pyIntInRange   = PyType(pyBaboonSharedRuntimeModule, "int_in_range")
   val pyFloat        = PyType(pyBuiltins, "float")
   val pyDecimal      = PyType(pyDecimalModule, "Decimal")
   val pyBool         = PyType(pyBuiltins, "bool")
