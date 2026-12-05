@@ -194,10 +194,8 @@ abstract class AnyTyperTestBase[F[+_, +_]: Error2: TagKK: BaboonTestModule] exte
         import izumi.functional.bio.F
         for {
           parsed <- parser.parse(badInput)
-          // Use `catchAll` to turn an error into a success for assertion purposes.
-          outcome <- typer.process(parsed).map(Right(_): Either[NEList[BaboonIssue], Domain]).catchAll {
-            errs => F.pure(Left(errs): Either[NEList[BaboonIssue], Domain])
-          }
+          // Use `attempt` to turn an error into a success for assertion purposes.
+          outcome <- F.attempt(typer.process(parsed))
         } yield {
           assert(outcome.isLeft, s"expected typer failure for `any[Unknown]`, got: $outcome")
         }

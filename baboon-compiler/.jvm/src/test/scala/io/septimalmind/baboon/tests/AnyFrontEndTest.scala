@@ -38,9 +38,7 @@ abstract class AnyFrontEndTestBase[F[+_, +_]: Error2: TagKK: BaboonTestModule] e
   // Drive the full pipeline (parser → typer → comparator → validator) and return Either
   // so positive and negative tests can both branch off the result.
   private def runPipeline(loader: BaboonLoader[F], paths: List[Path]): F[Nothing, Either[NEList[BaboonIssue], BaboonFamily]] = {
-    loader.load(paths).map(Right(_): Either[NEList[BaboonIssue], BaboonFamily]).catchAll {
-      errs => F.pure(Left(errs): Either[NEList[BaboonIssue], BaboonFamily])
-    }
+    F.attempt(loader.load(paths))
   }
 
   private def verificationIssues(issues: NEList[BaboonIssue]): List[VerificationIssue] = {

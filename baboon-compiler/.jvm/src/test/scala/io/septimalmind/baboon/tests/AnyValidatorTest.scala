@@ -24,9 +24,7 @@ abstract class AnyValidatorTestBase[F[+_, +_]: Error2: TagKK: BaboonTestModule] 
   // Drives the full compile pipeline (parser → typer → comparator → validator) and returns
   // Either[issues, BaboonFamily]. Tests use this to assert on specific validator issue types.
   private def runValidator(manager: BaboonFamilyManager[F], name: String, body: String): F[Nothing, Either[NEList[BaboonIssue], BaboonFamily]] = {
-    loadFamily(manager, name, body).map(Right(_): Either[NEList[BaboonIssue], BaboonFamily]).catchAll {
-      errs => F.pure(Left(errs): Either[NEList[BaboonIssue], BaboonFamily])
-    }
+    F.attempt(loadFamily(manager, name, body))
   }
 
   private def verificationIssues(issues: NEList[BaboonIssue]): List[VerificationIssue] = {

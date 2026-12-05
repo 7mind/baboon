@@ -22,9 +22,7 @@ abstract class ContractFieldValidatorTestBase[F[+_, +_]: Error2: TagKK: BaboonTe
   }
 
   private def runValidator(manager: BaboonFamilyManager[F], name: String, body: String): F[Nothing, Either[NEList[BaboonIssue], BaboonFamily]] = {
-    loadFamily(manager, name, body).map(Right(_): Either[NEList[BaboonIssue], BaboonFamily]).catchAll {
-      errs => F.pure(Left(errs): Either[NEList[BaboonIssue], BaboonFamily])
-    }
+    F.attempt(loadFamily(manager, name, body))
   }
 
   private def verificationIssues(issues: NEList[BaboonIssue]): List[VerificationIssue] = {

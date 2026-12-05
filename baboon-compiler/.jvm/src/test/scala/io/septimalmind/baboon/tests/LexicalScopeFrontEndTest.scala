@@ -33,9 +33,7 @@ abstract class LexicalScopeFrontEndTestBase[F[+_, +_]: Error2: TagKK: BaboonTest
   }
 
   private def runPipeline(loader: BaboonLoader[F], paths: List[Path]): F[Nothing, Either[NEList[BaboonIssue], BaboonFamily]] = {
-    loader.load(paths).map(Right(_): Either[NEList[BaboonIssue], BaboonFamily]).catchAll {
-      errs => F.pure(Left(errs): Either[NEList[BaboonIssue], BaboonFamily])
-    }
+    F.attempt(loader.load(paths))
   }
 
   private def domainOf(outcome: Either[NEList[BaboonIssue], BaboonFamily], pkgPath: String): Domain = {
