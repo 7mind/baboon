@@ -243,6 +243,18 @@ class AnyMetaCodecJsonTest(unittest.TestCase):
         result = AnyMetaCodec.read_json({ANY_KIND_KEY: True})
         self.assertIsInstance(result, BaboonLeft)
 
+    def test_read_json_rejects_kind_outside_a_byte(self):
+        # 263 (0x107) and -249 both narrow to the valid kind 0x07.
+        for kind in (263, -249):
+            with self.subTest(kind=kind):
+                result = AnyMetaCodec.read_json({
+                    ANY_KIND_KEY: kind,
+                    ANY_DOMAIN_KEY: "d",
+                    ANY_VERSION_KEY: "v",
+                    ANY_TYPEID_KEY: "t",
+                })
+                self.assertIsInstance(result, BaboonLeft)
+
     def test_read_json_rejects_extra_field_violating_kind(self):
         # Variant D3: kind=0x00 but with a domain key present.
         result = AnyMetaCodec.read_json({ANY_KIND_KEY: 0x00, ANY_DOMAIN_KEY: "d"})

@@ -184,7 +184,13 @@ class AnyMetaCodec:
                     f"AnyMetaCodec.read_json: missing or non-integer '{ANY_KIND_KEY}' field"
                 )
             )
-        kind = kind_token & 0xFF
+        if kind_token < 0 or kind_token > 0xFF:
+            return BaboonLeft(
+                BaboonCodecException.DecoderFailure(
+                    f"AnyMetaCodec.read_json: '{ANY_KIND_KEY}' value out of u8 range: {kind_token}"
+                )
+            )
+        kind = kind_token
 
         domain_result = AnyMetaCodec._read_opt_string(value, ANY_DOMAIN_KEY, kind, DOMAIN_BIT, "domain")
         if isinstance(domain_result, BaboonLeft):

@@ -252,6 +252,18 @@ namespace ConversionsTest
             Assert.That(msg, Does.Contain("$ak"));
         }
 
+        // 263 (0x107) and -249 both narrow to the valid kind 0x07.
+        [TestCase(263)]
+        [TestCase(-249)]
+        public void AnyMetaCodec_ReadJson_RejectsKindOutsideAByte(int kind)
+        {
+            var bad = new JObject { ["$ak"] = kind, ["$ad"] = "d", ["$av"] = "v", ["$at"] = "T" };
+            var result = AnyMetaCodec.ReadJson(bad);
+            Assert.That(result, Is.InstanceOf<Either<BaboonCodecException, AnyMeta>.Left>());
+            var msg = ((Either<BaboonCodecException, AnyMeta>.Left)result).Value.Message;
+            Assert.That(msg, Does.Contain("$ak"));
+        }
+
         // ===== BaboonTypeMetaCodec.ReadMeta(JToken) $mv envelope =====
 
         [Test]
