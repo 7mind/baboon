@@ -46,8 +46,9 @@ all rejected. The OpenAPI and MCP schemas advertise the canonical form only:
 
 ## 64‑bit integers
 
-`i64` and `u64` are written as decimal strings by every backend, and every backend's reader
-accepts **both** the string form and the older JSON‑number form.
+`i64` and `u64` are written as decimal strings by every backend. Every backend's reader accepts
+the string form, and reads the older JSON‑number form as far as its platform reads a number
+exactly; the three limits are listed below.
 
 The asymmetry is JavaScript's. A JSON number beyond `Number.MAX_SAFE_INTEGER` (2^53 − 1) has
 already been rounded by `JSON.parse` before any codec runs, so a `i64` value such as
@@ -62,12 +63,21 @@ number at all; the string always carries the canonical **unsigned** decimal form
 (`18446744073709551615` for `u64` max), never a signed two's‑complement rendering.
 
 Reader leniency is what makes the change backward compatible: a JSON document produced by an
-older compiler, with `i64`/`u64` as numbers, still decodes everywhere. The one case that cannot
-be made compatible is a numeric token above 2^53 read by TypeScript — `JSON.parse` destroyed the
-value before the codec was reached, so `BaboonInt64.read` refuses it with a diagnostic naming the
-producer requirement rather than returning a rounded integer. Dart's `jsonDecode` does the same to
-a token beyond the signed 64‑bit range, which only the upper half of `u64` reaches, and the Dart
-reader refuses it likewise.
+older compiler, with `i64`/`u64` as numbers, still decodes, with three exceptions. In each of
+them the reader refuses the number rather than return another value, and reads the same value in
+the string form:
+
+- **TypeScript**: a number beyond `Number.MAX_SAFE_INTEGER` in either direction. `JSON.parse`
+  destroyed the value before the codec was reached, so `BaboonInt64.read` refuses it with a
+  diagnostic naming the producer requirement.
+- **Dart**: a number that `jsonDecode` yields as a double at or beyond ±2^63. An integer literal
+  beyond the signed 64‑bit range arrives so, which only the upper half of `u64` reaches. A number
+  of that size written with a fraction or an exponent arrives so as well, and that includes the
+  least `i64`: `-9223372036854775808` is read, as the least `i64` or as the legacy form of 2^63
+  for a `u64` (below), and `-9223372036854775808.0` is refused for both, because the double it
+  becomes is also what `jsonDecode` makes of the integers just below the range.
+- **C#**: a `u64` number above 2^63 − 1. Newtonsoft holds it as a `BigInteger`, which the reader
+  does not convert.
 
 Map keys are unaffected: JSON object keys are strings in all cases (see "Map keys").
 
@@ -104,11 +114,14 @@ The rule holds for member values, collection elements and map keys, for both wir
   negative value is refused, including the signed carrier numbers that Scala writers older than
   0.0.111 produced for their upper halves.
 - A number the platform's JSON parser has already rounded cannot be checked against the range of
-  the value that was written, so it is refused: by TypeScript beyond 2^53 − 1, and by Dart beyond
-  the signed 64‑bit range, which is where `jsonDecode` starts to yield a double. A `u64` above
-  2^63 − 1 written as a number is therefore not readable in Dart; the string form is.
-- A number written with a fraction or an exponent is read or refused as the backend's JSON library
-  does it; where it is read, the result is held to the range.
+  the value that was written, so it is refused: by TypeScript beyond 2^53 − 1, and by Dart when it
+  arrives as a double at or beyond ±2^63 (see "64‑bit integers"). A `u64` above 2^63 − 1 written
+  as a number is therefore not readable in Dart, nor in C#, which has a limit of its own there; the
+  string form is.
+- A number written with a fraction or an exponent (`1.0`, `1e2`) is a form no Baboon writer
+  produces for an integer, and nothing is promised about it: the backends differ on whether they
+  refuse it, drop the fraction or hand it on, and at the ends of the 64‑bit range the platform's
+  double may already stand for a neighbouring integer.
 - In Python the range is a constraint of the member's type (`BaboonI08` … `BaboonU64` in
   `baboon_runtime_shared.py`), so pydantic refuses an out‑of‑range integer when a model is
   constructed in code as well as when it is decoded.

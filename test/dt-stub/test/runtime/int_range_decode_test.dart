@@ -251,5 +251,16 @@ void main() {
       expect(accepted('i64', ['1e19']), isEmpty);
       expect(accepted('u64', ['1e19', '1e20']), isEmpty);
     });
+
+    // The double -2^63 is what `jsonDecode` makes of `-9223372036854775808.0` and of the integer
+    // literals just below the range alike, so a double at or beyond 2^63 in magnitude is refused
+    // for the value it may not be; the integer literal of the same value is read
+    // (docs/json-codecs.md, "64-bit integers").
+    test('a double at or beyond 2^63 in magnitude is refused, the least i64 with a fraction included', () {
+      expect(decodeValue('i64', '-9223372036854775808'), equals(signedMin(64)));
+      expect(decodeValue('u64', '-9223372036854775808'), equals(signedMax(64) + BigInt.one));
+      expect(accepted('i64', ['-9223372036854775808.0', '-9223372036854775809', '9223372036854775807.0', '9223372036854775808.0']), isEmpty);
+      expect(accepted('u64', ['-9223372036854775808.0', '-9223372036854775809', '9223372036854775807.0', '9223372036854775808.0']), isEmpty);
+    });
   });
 }

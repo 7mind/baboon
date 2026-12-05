@@ -153,7 +153,7 @@ namespace ConversionsTest
 
         // The JSON-number form of a 64-bit value, which older writers produced, decodes exactly.
         // The cases stop at the greatest signed value: this backend does not read a `u64` above it
-        // in the number form.
+        // in the number form (the next test).
         [TestCase("i64", "-9223372036854775808")]
         [TestCase("i64", "9223372036854775807")]
         [TestCase("i64", "9007199254740993")]
@@ -162,6 +162,17 @@ namespace ConversionsTest
         public void TheNumberFormOfA64BitValueDecodesExactly(string tpe, string literal)
         {
             Assert.That(Members[tpe].Read(DecodeValues(tpe, literal)), Is.EqualTo(BigInteger.Parse(literal)));
+        }
+
+        // The limit that docs/json-codecs.md states for this backend ("64-bit integers"): Newtonsoft
+        // holds a number above the greatest signed value as a BigInteger, which the reader does not
+        // convert, so such a `u64` is read in the string form only.
+        [TestCase("9223372036854775808")]
+        [TestCase("18446744073709551615")]
+        public void AU64AboveTheGreatestSignedValueIsReadInTheStringFormOnly(string literal)
+        {
+            AssertRefused("u64", new[] { literal });
+            Assert.That(Members["u64"].Read(DecodeValues("u64", $"\"{literal}\"")), Is.EqualTo(BigInteger.Parse(literal)));
         }
 
         [TestCaseSource(nameof(KeyTypes))]
