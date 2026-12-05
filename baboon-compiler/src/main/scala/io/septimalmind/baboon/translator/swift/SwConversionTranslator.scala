@@ -366,30 +366,10 @@ class SwConversionTranslator[F[+_, +_]: Error2](
         q"""$fieldRef.map { $tmp in ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))} }.map { v in [v] } ?? []"""
       case (TypeId.Builtins.opt, TypeId.Builtins.set) =>
         q"""$fieldRef.map { $tmp in ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))} }.map { v in Set([v]) } ?? Set()"""
-      case (TypeId.Builtins.opt, TypeId.Builtins.opt) =>
-        q"""$fieldRef.map { $tmp in ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))} }"""
-
-      case (TypeId.Builtins.lst, TypeId.Builtins.lst) =>
-        q"""$fieldRef.map { $tmp in ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))} }"""
-      case (TypeId.Builtins.lst, TypeId.Builtins.set) =>
-        q"""Set($fieldRef.map { $tmp in ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))} })"""
-
       case (TypeId.Builtins.set, TypeId.Builtins.lst) =>
         q"""Array($fieldRef).map { $tmp in ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))} }"""
-      case (TypeId.Builtins.set, TypeId.Builtins.set) =>
-        q"""Set($fieldRef.map { $tmp in ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))} })"""
-
-      case (TypeId.Builtins.map, TypeId.Builtins.map) =>
-        val kv = q"entry.key"
-        val vv = q"entry.value"
-        q"""Dictionary(uniqueKeysWithValues: $fieldRef.map { entry in (${transfer(newArgs.head, kv, 1, Some(oldArgs.head))}, ${transfer(
-            newArgs.last,
-            vv,
-            1,
-            Some(oldArgs.last),
-          )}) })"""
       case _ =>
-        throw new IllegalStateException("Unsupported collection swap")
+        transfer(op.newTpe, fieldRef, 1, Some(op.oldTpe))
     }
   }
 }

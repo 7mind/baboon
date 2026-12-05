@@ -270,7 +270,7 @@ class ScConversionTranslator[F[+_, +_]: Error2](
 
                   case _: FieldOp.WrapIntoCollection => q"$scList(_from.$fld).asInstanceOf[${trans.asScRef(f.tpe, domain, evo)}]"
                   case o: FieldOp.ExpandPrecision    => transfer(o.newTpe, q"_from.$fld", 1, Some(o.oldTpe))
-                  case o: FieldOp.SwapCollectionType => swapCollType(q"_from.$fld", o, 0)
+                  case o: FieldOp.SwapCollectionType => transfer(o.newTpe, q"_from.$fld", 1, Some(o.oldTpe))
                   case o: FieldOp.Rename             => transfer(o.targetField.tpe, q"_from.${escapeScKeyword(o.sourceFieldName.name)}", 1)
                   case o: FieldOp.Redef =>
                     val srcFieldRef = q"_from.${escapeScKeyword(o.sourceFieldName.name)}"
@@ -280,7 +280,7 @@ class ScConversionTranslator[F[+_, +_]: Error2](
                       case m: FieldOp.ExpandPrecision =>
                         transfer(m.newTpe, srcFieldRef, 1, Some(m.oldTpe))
                       case m: FieldOp.SwapCollectionType =>
-                        swapCollType(srcFieldRef, m, 0)
+                        transfer(m.newTpe, srcFieldRef, 1, Some(m.oldTpe))
                     }
                 }
                 q"val $localVarName: ${trans.asScRef(f.tpe, domain, evo)} = $expr"
@@ -309,42 +309,5 @@ class ScConversionTranslator[F[+_, +_]: Error2](
         F.pure(rendered): Out[List[RenderedConversion]]
     }
 
-  }
-
-  private def swapCollType(fieldRef: TextTree[ScValue], op: FieldOp.SwapCollectionType, depth: Int): TextTree[ScValue] = {
-    val TypeRef.Constructor(oldId, oldArgs) = op.oldTpe
-    val TypeRef.Constructor(newId, newArgs) = op.newTpe
-    val tmp                                 = q"e"
-
-    (oldId, newId) match {
-      case (TypeId.Builtins.opt, TypeId.Builtins.lst) =>
-        q"""$fieldRef.map(e => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))}).toList"""
-      case (TypeId.Builtins.opt, TypeId.Builtins.set) =>
-        q"""$fieldRef.map(e => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))}).toSet"""
-      case (TypeId.Builtins.opt, TypeId.Builtins.opt) =>
-        q"""$fieldRef.map(e => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))})"""
-
-      case (TypeId.Builtins.lst, TypeId.Builtins.lst) =>
-        q"""$fieldRef.map(e => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))}).toList"""
-      case (TypeId.Builtins.lst, TypeId.Builtins.set) =>
-        q"""$fieldRef.map(e => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))}).toSet"""
-
-      case (TypeId.Builtins.set, TypeId.Builtins.lst) =>
-        q"""$fieldRef.map(e => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))}).toList"""
-      case (TypeId.Builtins.set, TypeId.Builtins.set) =>
-        q"""$fieldRef.map(e => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head))}).toSet"""
-
-      case (TypeId.Builtins.map, TypeId.Builtins.map) =>
-        val keyRef = q"k"
-        val valRef = q"v"
-        q"""$fieldRef.map { case ($keyRef, $valRef) => (${transfer(newArgs.head, keyRef, 1, Some(oldArgs.head))}, ${transfer(
-            newArgs.last,
-            valRef,
-            1,
-            Some(oldArgs.last),
-          )}) }.toMap"""
-      case _ =>
-        throw new IllegalStateException("Unsupported collection swap")
-    }
   }
 }
