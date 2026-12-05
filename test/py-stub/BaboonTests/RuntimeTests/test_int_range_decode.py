@@ -51,9 +51,9 @@ class IntRangeDecodeTest(unittest.TestCase):
         fields = ",".join(f'"v{other}":{literal if other == tpe else "0"}' for other in RANGES)
         return getattr(IntValues_JsonCodec.instance().decode(self.ctx, "{" + fields + "}"), "v" + tpe)
 
-    def decode_keys(self, tpe: str, key: int) -> list[int]:
+    def decode_map(self, tpe: str, key: int) -> dict[int, str]:
         fields = ",".join(f'"m{other}":' + ('{"%d":"v"}' % key if other == tpe else "{}") for other in RANGES)
-        return list(getattr(IntKeys_JsonCodec.instance().decode(self.ctx, "{" + fields + "}"), "m" + tpe).keys())
+        return dict(getattr(IntKeys_JsonCodec.instance().decode(self.ctx, "{" + fields + "}"), "m" + tpe))
 
     def assert_refused(self, tpe: str, literal: str):
         with self.subTest(tpe=tpe, literal=literal):
@@ -66,7 +66,7 @@ class IntRangeDecodeTest(unittest.TestCase):
     def assert_key_refused(self, tpe: str, key: int):
         with self.subTest(tpe=tpe, key=key):
             try:
-                decoded = self.decode_keys(tpe, key)
+                decoded = self.decode_map(tpe, key)
             except Exception:
                 return
             self.fail(f"{tpe}: key {key} decoded as {decoded}")
@@ -126,7 +126,7 @@ class IntRangeDecodeTest(unittest.TestCase):
         for tpe, bounds in RANGES.items():
             for key in bounds:
                 with self.subTest(tpe=tpe, key=key):
-                    self.assertEqual([key], self.decode_keys(tpe, key))
+                    self.assertEqual({key: "v"}, self.decode_map(tpe, key))
 
     def test_a_map_key_below_the_least_or_above_the_greatest_is_refused(self):
         for tpe, (least, greatest) in RANGES.items():
@@ -142,7 +142,7 @@ class IntRangeDecodeTest(unittest.TestCase):
             for key in (-1, RANGES[tpe][1] + 1, (1 << 64) + 1):
                 with self.subTest(tpe=tpe, key=key):
                     with self.assertRaises(ValidationError):
-                        self.decode_keys(tpe, key)
+                        self.decode_map(tpe, key)
 
     # The range belongs to the type of the member, so it holds for a model built in code as well.
     def test_a_model_is_not_constructed_with_a_value_out_of_range(self):
