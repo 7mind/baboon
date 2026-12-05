@@ -42,8 +42,9 @@ class ScalarCodecEmitterTest extends AnyFlatSpec with Matchers {
       case t: JvValue.JvType     => t.name
       case t: JvValue.JvTypeName => t.name
     }
-    render(JvScalarCodecEmitter.jsonDecode(i64, q"wire")) shouldBe "(wire.isTextual() ? Long.parseLong(wire.textValue()) : wire.longValue())"
-    render(JvScalarCodecEmitter.jsonDecode(u64, q"wire")) shouldBe "(wire.isTextual() ? Long.parseUnsignedLong(wire.textValue()) : wire.longValue())"
+    // The range checks and the lenient textual form of i64/u64 live in the runtime.
+    render(JvScalarCodecEmitter.jsonDecode(i64, q"wire")) shouldBe "BaboonJsonCodec.decodeI64(wire)"
+    render(JvScalarCodecEmitter.jsonDecode(u64, q"wire")) shouldBe "BaboonJsonCodec.decodeU64(wire)"
     render(JvScalarCodecEmitter.jsonEncode(i64, q"value")) shouldBe "new TextNode(Long.toString(value))"
     render(JvScalarCodecEmitter.jsonEncode(u64, q"value")) shouldBe "new TextNode(Long.toUnsignedString(value))"
     render(JvScalarCodecEmitter.uebaDecode(u32, q"wire")) shouldBe "(wire.readInt() & 0xFFFFFFFFL)"
