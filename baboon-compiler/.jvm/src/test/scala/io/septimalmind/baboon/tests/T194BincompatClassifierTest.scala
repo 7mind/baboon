@@ -2,13 +2,13 @@ package io.septimalmind.baboon.tests
 
 import io.septimalmind.baboon.BaboonLoader
 import io.septimalmind.baboon.bincompat.*
-import io.septimalmind.baboon.parser.BaboonParser
-import io.septimalmind.baboon.parser.model.FSPath
+import io.septimalmind.baboon.parser.model.issues.BaboonIssue
 import io.septimalmind.baboon.tests.BaboonTest.BaboonTestModule
-import io.septimalmind.baboon.typer.BaboonFamilyManager
-import io.septimalmind.baboon.typer.model.{Pkg, Version}
+import io.septimalmind.baboon.typer.model.{BaboonFamily, Pkg, Version}
 import izumi.functional.bio.Error2
-import izumi.fundamentals.collections.nonempty.{NEList, NEString}
+import izumi.fundamentals.collections.nonempty.NEList
+import izumi.fundamentals.platform.files.IzFiles
+import izumi.fundamentals.platform.resources.IzResources
 import izumi.reflect.TagKK
 
 /** T194 (G34): ScalaTest coverage for [[BincompatClassifier]] and
@@ -18,8 +18,8 @@ import izumi.reflect.TagKK
   *
   * == Part i: function-level classifier verdicts ==
   *
-  * Loads each of the three `evo-classify-ok` fixture pairs inline (content
-  * mirroring the on-disk fixture files), classifies them with the REAL
+  * Loads each of the three `evo-classify-ok` fixture pairs from the test
+  * resources, classifies them with the REAL
   * [[BincompatClassifier.classify]], and asserts:
   *   - `safe-add` (new type added, existing type unchanged) → [[BincompatVerdict.NoBreak]] (0).
   *   - `derivable-change` (opt-field add + ADT branch add) → [[BincompatVerdict.BreakingDerivable]] (1),
@@ -50,111 +50,22 @@ final class T194BincompatClassifierTest extends T194BincompatClassifierTestBase[
 abstract class T194BincompatClassifierTestBase[F[+_, +_]: Error2: TagKK: BaboonTestModule]
     extends BaboonTest[F] {
 
-  // ─── inline baboon content, mirroring evo-classify-ok fixture files ────────
+  // ─── helper: one evo-classify-ok fixture pair (v1.baboon, v2.baboon) ───────
 
-  private val safeAddV1 =
-    """model evo.classify.safe_add
-      |version "1.0.0"
-      |root data Item {
-      |  id: str
-      |  value: i32
-      |}
-      |""".stripMargin
-
-  private val safeAddV2 =
-    """model evo.classify.safe_add
-      |version "2.0.0"
-      |import "1.0.0" { * }
-      |root data NewItem {
-      |  name: str
-      |  quantity: i32
-      |}
-      |""".stripMargin
-
-  private val derivableChangeV1 =
-    """model evo.classify.derivable_change
-      |version "1.0.0"
-      |root data Record {
-      |  name: str
-      |  value: i32
-      |}
-      |root adt Shape {
-      |  data Circle {
-      |    radius: i32
-      |  }
-      |  data Square {
-      |    side: i32
-      |  }
-      |}
-      |""".stripMargin
-
-  private val derivableChangeV2 =
-    """model evo.classify.derivable_change
-      |version "2.0.0"
-      |import "1.0.0" { * }
-      |root data Record {
-      |  name: str
-      |  value: i32
-      |  note: opt[str]
-      |}
-      |root adt Shape {
-      |  data Circle {
-      |    radius: i32
-      |  }
-      |  data Square {
-      |    side: i32
-      |  }
-      |  data Triangle {
-      |    base: i32
-      |    height: i32
-      |  }
-      |}
-      |""".stripMargin
-
-  private val nonDerivableChangeV1 =
-    """model evo.classify.non_derivable_change
-      |version "1.0.0"
-      |root data StatusHolder {
-      |  status: Status
-      |}
-      |enum Status {
-      |  Active
-      |  Inactive
-      |  Pending
-      |}
-      |""".stripMargin
-
-  private val nonDerivableChangeV2 =
-    """model evo.classify.non_derivable_change
-      |version "2.0.0"
-      |import "1.0.0" { * }
-      |root data StatusHolder {
-      |  status: Status
-      |}
-      |enum Status {
-      |  Active
-      |  Inactive
-      |}
-      |""".stripMargin
-
-  // ─── helper: BaboonParser.Input from inline content ────────────────────────
-
-  private def input(name: String, content: String): BaboonParser.Input =
-    BaboonParser.Input(FSPath.parse(NEString.unsafeFrom(name)), content)
+  private def loadCase(loader: BaboonLoader[F], root: String): F[NEList[BaboonIssue], BaboonFamily] = {
+    val path  = IzResources.getPath("evo-classify-ok/" + root).get.asInstanceOf[IzResources.LoadablePathReference].path
+    val files = IzFiles.walk(path.toFile).toList.filter(p => p.toFile.isFile && p.toFile.getName.endsWith(".baboon"))
+    loader.load(files)
+  }
 
   // ─── Part i: function-level classifier verdicts ───────────────────────────
 
   "T194 BincompatClassifier (Part i: function-level)" should {
 
     "safe-add fixture: classify v1→v2 as NoBreak (exit 0)" in {
-      (manager: BaboonFamilyManager[F]) =>
+      (loader: BaboonLoader[F]) =>
         for {
-          family <- manager.load(
-            List(
-              input("safe-add-v1.baboon", safeAddV1),
-              input("safe-add-v2.baboon", safeAddV2),
-            )
-          )
+          family <- loadCase(loader, "safe-add")
         } yield {
           val pkg = Pkg(NEList("evo", "classify", "safe_add"))
           val v1  = Version.parse("1.0.0")
@@ -183,14 +94,9 @@ abstract class T194BincompatClassifierTestBase[F[+_, +_]: Error2: TagKK: BaboonT
     }
 
     "derivable-change fixture: classify v1→v2 as BreakingDerivable (exit 1)" in {
-      (manager: BaboonFamilyManager[F]) =>
+      (loader: BaboonLoader[F]) =>
         for {
-          family <- manager.load(
-            List(
-              input("derivable-v1.baboon", derivableChangeV1),
-              input("derivable-v2.baboon", derivableChangeV2),
-            )
-          )
+          family <- loadCase(loader, "derivable-change")
         } yield {
           val pkg = Pkg(NEList("evo", "classify", "derivable_change"))
           val v1  = Version.parse("1.0.0")
@@ -244,14 +150,9 @@ abstract class T194BincompatClassifierTestBase[F[+_, +_]: Error2: TagKK: BaboonT
     }
 
     "non-derivable-change fixture: classify v1→v2 as NonDerivable (exit 2)" in {
-      (manager: BaboonFamilyManager[F]) =>
+      (loader: BaboonLoader[F]) =>
         for {
-          family <- manager.load(
-            List(
-              input("nonderivable-v1.baboon", nonDerivableChangeV1),
-              input("nonderivable-v2.baboon", nonDerivableChangeV2),
-            )
-          )
+          family <- loadCase(loader, "non-derivable-change")
         } yield {
           val pkg = Pkg(NEList("evo", "classify", "non_derivable_change"))
           val v1  = Version.parse("1.0.0")
