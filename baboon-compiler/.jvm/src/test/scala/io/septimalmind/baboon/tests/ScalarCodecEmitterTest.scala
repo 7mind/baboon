@@ -148,12 +148,12 @@ class ScalarCodecEmitterTest extends AnyFlatSpec with Matchers {
       (i08, "fromInt(value.toInt)", "decodeByte"),
       (i16, "fromInt(value.toInt)", "decodeShort"),
       (i32, "fromInt(value)", "decodeInt"),
-      // i64/u64 travel as decimal strings; `decodeLong` accepts both forms.
+      // i64/u64 travel as decimal strings; `decodeLong` and `decodeU64` accept both forms.
       (i64, "fromString(value.toString)", "decodeLong"),
-      (u08, "fromInt(java.lang.Byte.toUnsignedInt(value))", "decodeByte"),
-      (u16, "fromInt(java.lang.Short.toUnsignedInt(value))", "decodeShort"),
-      (u32, "fromLong(java.lang.Integer.toUnsignedLong(value))", "decodeInt"),
-      (u64, "fromString(BaboonBinTools.toUnsignedBigInt(value).toString)", "decodeLong"),
+      (u08, "fromInt(java.lang.Byte.toUnsignedInt(value))", "decodeU08"),
+      (u16, "fromInt(java.lang.Short.toUnsignedInt(value))", "decodeU16"),
+      (u32, "fromLong(java.lang.Integer.toUnsignedLong(value))", "decodeU32"),
+      (u64, "fromString(BaboonBinTools.toUnsignedBigInt(value).toString)", "decodeU64"),
       (f32, "fromFloat(value).get", "decodeFloat"),
       (f64, "fromDouble(value).get", "decodeDouble"),
       (f128, "fromBigDecimal(value)", "decodeBigDecimalLenient"),

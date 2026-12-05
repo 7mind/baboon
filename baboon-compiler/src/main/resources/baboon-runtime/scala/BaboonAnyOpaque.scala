@@ -107,7 +107,7 @@ package baboon.runtime.shared {
 
     def readJson(json: Json): Either[BaboonCodecException, AnyMeta] = {
       val cursor     = json.hcursor
-      val kindEither = cursor.downField(ANY_KIND_KEY).as[Int].map(_.toByte)
+      val kindEither = cursor.downField(ANY_KIND_KEY).as[Byte](BaboonJsonCodec.decodeU08)
       kindEither match {
         case Left(err) =>
           Left(BaboonCodecException.DecoderFailure(s"AnyMetaCodec.readJson: missing or invalid '$ANY_KIND_KEY' field: ${err.getMessage}"))
