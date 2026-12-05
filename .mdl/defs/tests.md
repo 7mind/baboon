@@ -67,6 +67,8 @@ rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='build' --excl
   ./test/kt-stub/ "$TEST_DIR/kt-stub/"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='build' --exclude='.gradle' \
   ./test/kt-stub-kmp/ "$TEST_DIR/kt-stub-kmp/"
+rsync -a ./test/kt-stub-shared-tests-overlay/ "$TEST_DIR/kt-stub/"
+rsync -a ./test/kt-stub-shared-tests-overlay/ "$TEST_DIR/kt-stub-kmp/"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='target' \
   ./test/jv-stub/ "$TEST_DIR/jv-stub/"
 rsync -a --exclude='generated-*' --exclude='.dart_tool' --exclude='pubspec.lock' \
@@ -437,6 +439,8 @@ rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='build' --excl
   ./test/kt-stub/ "$TEST_DIR/kt-stub/"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='build' --exclude='.gradle' \
   ./test/kt-stub-kmp/ "$TEST_DIR/kt-stub-kmp/"
+rsync -a ./test/kt-stub-shared-tests-overlay/ "$TEST_DIR/kt-stub/"
+rsync -a ./test/kt-stub-shared-tests-overlay/ "$TEST_DIR/kt-stub-kmp/"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='target' \
   ./test/jv-stub/ "$TEST_DIR/jv-stub/"
 rsync -a --exclude='generated-*' --exclude='.dart_tool' --exclude='pubspec.lock' \
@@ -2493,6 +2497,7 @@ rm -rf "$TEST_DIR/kt-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='build' --exclude='.gradle' \
   ./test/kt-stub/ "$TEST_DIR/kt-stub/"
+rsync -a ./test/kt-stub-shared-tests-overlay/ "$TEST_DIR/kt-stub/"
 
 $BABOON_BIN \
   --model-dir ./baboon-compiler/src/test/resources/baboon/ \
