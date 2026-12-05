@@ -2,6 +2,7 @@ package baboon.runtime.shared;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -26,48 +27,15 @@ public final class BaboonBinTools {
         byte b4 = bytes[4]; bytes[4] = bytes[5]; bytes[5] = b4;
         byte b6 = bytes[6]; bytes[6] = bytes[7]; bytes[7] = b6;
 
-        long msb = ((long)(bytes[0] & 0xFF) << 56) |
-                   ((long)(bytes[1] & 0xFF) << 48) |
-                   ((long)(bytes[2] & 0xFF) << 40) |
-                   ((long)(bytes[3] & 0xFF) << 32) |
-                   ((long)(bytes[4] & 0xFF) << 24) |
-                   ((long)(bytes[5] & 0xFF) << 16) |
-                   ((long)(bytes[6] & 0xFF) << 8) |
-                   ((long)(bytes[7] & 0xFF));
-
-        long lsb = ((long)(bytes[8] & 0xFF) << 56) |
-                   ((long)(bytes[9] & 0xFF) << 48) |
-                   ((long)(bytes[10] & 0xFF) << 40) |
-                   ((long)(bytes[11] & 0xFF) << 32) |
-                   ((long)(bytes[12] & 0xFF) << 24) |
-                   ((long)(bytes[13] & 0xFF) << 16) |
-                   ((long)(bytes[14] & 0xFF) << 8) |
-                   ((long)(bytes[15] & 0xFF));
-
-        return new UUID(msb, lsb);
+        ByteBuffer bb = ByteBuffer.wrap(bytes);
+        return new UUID(bb.getLong(), bb.getLong());
     }
 
     public static void writeUid(LEDataOutputStream writer, UUID v) throws Exception {
         long msb = v.getMostSignificantBits();
         long lsb = v.getLeastSignificantBits();
 
-        byte[] bytes = new byte[16];
-        bytes[0] = (byte)((msb >>> 56) & 0xFF);
-        bytes[1] = (byte)((msb >>> 48) & 0xFF);
-        bytes[2] = (byte)((msb >>> 40) & 0xFF);
-        bytes[3] = (byte)((msb >>> 32) & 0xFF);
-        bytes[4] = (byte)((msb >>> 24) & 0xFF);
-        bytes[5] = (byte)((msb >>> 16) & 0xFF);
-        bytes[6] = (byte)((msb >>> 8) & 0xFF);
-        bytes[7] = (byte)(msb & 0xFF);
-        bytes[8] = (byte)((lsb >>> 56) & 0xFF);
-        bytes[9] = (byte)((lsb >>> 48) & 0xFF);
-        bytes[10] = (byte)((lsb >>> 40) & 0xFF);
-        bytes[11] = (byte)((lsb >>> 32) & 0xFF);
-        bytes[12] = (byte)((lsb >>> 24) & 0xFF);
-        bytes[13] = (byte)((lsb >>> 16) & 0xFF);
-        bytes[14] = (byte)((lsb >>> 8) & 0xFF);
-        bytes[15] = (byte)(lsb & 0xFF);
+        byte[] bytes = ByteBuffer.allocate(16).putLong(msb).putLong(lsb).array();
 
         // Convert to .NET GUID byte order
         byte b0 = bytes[0]; bytes[0] = bytes[3]; bytes[3] = b0;
