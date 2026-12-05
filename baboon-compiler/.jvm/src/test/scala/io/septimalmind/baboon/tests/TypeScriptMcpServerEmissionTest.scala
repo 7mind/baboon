@@ -106,14 +106,6 @@ abstract class TypeScriptMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: Bab
     loader.load(baboons)
   }
 
-  private val expectedToolNames = List(
-    "McpTools_listCollections",
-    "McpTools_submitComposite",
-    "McpTools_processShape",
-    "McpTools_pagePoints",
-    "McpTools_ping",
-  )
-
   "TypeScript MCP server generator (mcp-stub-ok fixture)" should {
 
     "emit a per-service MCP server + runtime with the contract shape when --ts-generate-mcp-server=true" in {
@@ -146,9 +138,7 @@ abstract class TypeScriptMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: Bab
           assert(server.contains("""serverInfo: McpServerInfo = { name: "McpTools", version: "1.0.0" }"""), s"missing serverInfo:\n$server")
 
           // Tool registry: all 5 tool names present, in declaration order, mapped to methodName.
-          expectedToolNames.foreach(n => assert(server.contains(s"""name: "$n""""), s"tool name $n missing:\n$server"))
-          val nameOrder = expectedToolNames.map(n => server.indexOf(s"""name: "$n""""))
-          assert(nameOrder == nameOrder.sorted && nameOrder.forall(_ >= 0), s"tool names not in declaration order: $nameOrder")
+          McpServerEmissionChecks.assertToolsInDeclarationOrder(server, n => s"""name: "$n"""")
           // Tool entries map to BaboonMethodId.
           assert(server.contains("""method: { serviceName: "McpTools", methodName: "ping" }"""), s"ping method id missing:\n$server")
 
