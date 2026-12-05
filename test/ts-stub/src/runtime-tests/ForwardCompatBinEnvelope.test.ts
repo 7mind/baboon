@@ -10,21 +10,11 @@
 // with its newest codec.
 import { describe, expect, test } from 'vitest';
 import {
-    AbstractBaboonConversions,
-    AbstractBaboonJsonCodecs,
-    AbstractBaboonUebaCodecs,
-    BaboonBinCodec,
     BaboonBinReader,
     BaboonCodecContext,
-    BaboonDomainVersion,
-    BaboonEither,
     BaboonEnvelopeVersion,
-    BaboonGenerated,
-    BaboonJsonCodec,
-    BaboonMeta,
     BaboonTypeMeta,
     ForwardWritePolicy,
-    Lazy,
 } from '../generated/BaboonSharedRuntime';
 import { BaboonCodecsFacade } from '../generated/BaboonCodecsFacade';
 import { DomainFwde2eFwdFacade } from '../generated/fwde2e/fwd/DomainFwde2eFwdFacade';
@@ -32,77 +22,25 @@ import { DomainFwde2eChainFacade } from '../generated/fwde2e/chain/DomainFwde2eC
 
 import { FwdAppendVar, FwdEnumHost, FwdMidInsert, FwdStable } from '../generated/fwde2e/fwd/index';
 import { FwdEnumGrows } from '../generated/fwde2e/fwd/FwdEnumGrows';
-import { FwdAppendVar as FwdAppendVarV1, FwdAppendVar_JsonCodec as FwdAppendVarV1_JsonCodec, FwdAppendVar_UEBACodec as FwdAppendVarV1_UEBACodec } from '../generated/fwde2e/fwd/v1_0_0/FwdAppendVar';
-import { FwdMidInsert as FwdMidInsertV1, FwdMidInsert_JsonCodec as FwdMidInsertV1_JsonCodec, FwdMidInsert_UEBACodec as FwdMidInsertV1_UEBACodec } from '../generated/fwde2e/fwd/v1_0_0/FwdMidInsert';
-import { FwdStable as FwdStableV1, FwdStable_JsonCodec as FwdStableV1_JsonCodec, FwdStable_UEBACodec as FwdStableV1_UEBACodec } from '../generated/fwde2e/fwd/v1_0_0/FwdStable';
-import { FwdEnumHost as FwdEnumHostV1, FwdEnumHost_JsonCodec as FwdEnumHostV1_JsonCodec, FwdEnumHost_UEBACodec as FwdEnumHostV1_UEBACodec } from '../generated/fwde2e/fwd/v1_0_0/FwdEnumHost';
+import { FwdAppendVar as FwdAppendVarV1 } from '../generated/fwde2e/fwd/v1_0_0/FwdAppendVar';
+import { FwdStable as FwdStableV1 } from '../generated/fwde2e/fwd/v1_0_0/FwdStable';
 
 import { ChainAppend } from '../generated/fwde2e/chain/ChainAppend';
-import { ChainAppend as ChainAppendV1, ChainAppend_JsonCodec as ChainAppendV1_JsonCodec, ChainAppend_UEBACodec as ChainAppendV1_UEBACodec } from '../generated/fwde2e/chain/v1_0_0/ChainAppend';
-import { ChainAppend as ChainAppendV2, ChainAppend_JsonCodec as ChainAppendV2_JsonCodec, ChainAppend_UEBACodec as ChainAppendV2_UEBACodec } from '../generated/fwde2e/chain/v2_0_0/ChainAppend';
-
-type Registration = { typeId: string; json: BaboonJsonCodec<unknown>; ueba: BaboonBinCodec<unknown> };
-
-// The generated per-version codec registries are module-private, so old readers are assembled
-// from the exported per-type codecs (mirrors ForwardCompatEnvelope.test.ts).
-function versionModules(domain: string, version: string, regs: Registration[]) {
-    class JsonCodecs extends AbstractBaboonJsonCodecs {
-        constructor() {
-            super();
-            for (const r of regs) this.register(r.typeId, new Lazy<BaboonJsonCodec<unknown>>(() => r.json));
-        }
-    }
-    class UebaCodecs extends AbstractBaboonUebaCodecs {
-        constructor() {
-            super();
-            for (const r of regs) this.register(r.typeId, new Lazy<BaboonBinCodec<unknown>>(() => r.ueba));
-        }
-    }
-    class Conversions implements AbstractBaboonConversions {
-        public versionsFrom(): string[] { return []; }
-        public versionTo(): string { return version; }
-    }
-    class Meta implements BaboonMeta {
-        public sameInVersions(_typeId: string): string[] { return [version]; }
-        public forwardReadableVersions(_typeId: string): { readonly [version: string]: string } { return { [version]: 'identical' }; }
-    }
-    return (f: BaboonCodecsFacade) =>
-        f.register(new BaboonDomainVersion(domain, version), () => new JsonCodecs(), () => new UebaCodecs(), () => new Conversions(), () => new Meta());
-}
-
-const fwdV1 = versionModules('fwde2e.fwd', '1.0.0', [
-    { typeId: FwdAppendVarV1.BaboonTypeIdentifier, json: FwdAppendVarV1_JsonCodec.instance as unknown as BaboonJsonCodec<unknown>, ueba: FwdAppendVarV1_UEBACodec.instance as unknown as BaboonBinCodec<unknown> },
-    { typeId: FwdMidInsertV1.BaboonTypeIdentifier, json: FwdMidInsertV1_JsonCodec.instance as unknown as BaboonJsonCodec<unknown>, ueba: FwdMidInsertV1_UEBACodec.instance as unknown as BaboonBinCodec<unknown> },
-    { typeId: FwdStableV1.BaboonTypeIdentifier, json: FwdStableV1_JsonCodec.instance as unknown as BaboonJsonCodec<unknown>, ueba: FwdStableV1_UEBACodec.instance as unknown as BaboonBinCodec<unknown> },
-    { typeId: FwdEnumHostV1.BaboonTypeIdentifier, json: FwdEnumHostV1_JsonCodec.instance as unknown as BaboonJsonCodec<unknown>, ueba: FwdEnumHostV1_UEBACodec.instance as unknown as BaboonBinCodec<unknown> },
-]);
-const chainV1 = versionModules('fwde2e.chain', '1.0.0', [
-    { typeId: ChainAppendV1.BaboonTypeIdentifier, json: ChainAppendV1_JsonCodec.instance as unknown as BaboonJsonCodec<unknown>, ueba: ChainAppendV1_UEBACodec.instance as unknown as BaboonBinCodec<unknown> },
-]);
-const chainV2 = versionModules('fwde2e.chain', '2.0.0', [
-    { typeId: ChainAppendV2.BaboonTypeIdentifier, json: ChainAppendV2_JsonCodec.instance as unknown as BaboonJsonCodec<unknown>, ueba: ChainAppendV2_UEBACodec.instance as unknown as BaboonBinCodec<unknown> },
-]);
+import { ChainAppend as ChainAppendV1 } from '../generated/fwde2e/chain/v1_0_0/ChainAppend';
+import { ChainAppend as ChainAppendV2 } from '../generated/fwde2e/chain/v2_0_0/ChainAppend';
+import { bin, chainV1, chainV2, fwdV1, makeReader, unwrap } from './EnvelopeFixtures';
 
 // a reader deployed before fwde2e.fwd 2.0.0 existed: knows 1.0.0 only
-function oldFwdReader(): BaboonCodecsFacade { const f = new BaboonCodecsFacade(); fwdV1(f); return f; }
+function oldFwdReader(): BaboonCodecsFacade { return makeReader([fwdV1]); }
 // a reader deployed before fwde2e.chain 3.0.0 existed: knows 1.0.0 and 2.0.0
-function midChainReader(): BaboonCodecsFacade { const f = new BaboonCodecsFacade(); chainV1(f); chainV2(f); return f; }
-function v1ChainReader(): BaboonCodecsFacade { const f = new BaboonCodecsFacade(); chainV1(f); return f; }
+function midChainReader(): BaboonCodecsFacade { return makeReader([chainV1, chainV2]); }
+function v1ChainReader(): BaboonCodecsFacade { return makeReader([chainV1]); }
 
 const fwdWriter = new DomainFwde2eFwdFacade();
 const chainWriter = new DomainFwde2eChainFacade();
 
 const tolerantCompact = BaboonCodecContext.custom(false, ForwardWritePolicy.Tolerant, BaboonEnvelopeVersion.V1, undefined);
 const tolerantIndexed = BaboonCodecContext.custom(true, ForwardWritePolicy.Tolerant, BaboonEnvelopeVersion.V1, undefined);
-
-function unwrap<L, R>(e: BaboonEither<L, R>): R {
-    if (e.tag !== 'Right') throw new Error(`expected Right, got Left: ${String((e as { value: unknown }).value)}`);
-    return e.value;
-}
-
-function bin(writer: BaboonCodecsFacade, ctx: BaboonCodecContext, value: BaboonGenerated): Uint8Array {
-    return unwrap(writer.encodeToBin(ctx, value));
-}
 
 function minCompatOf(bytes: Uint8Array): string {
     return BaboonTypeMeta.readMeta(new BaboonBinReader(bytes))!.domainVersionMinCompat;
