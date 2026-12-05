@@ -1,6 +1,5 @@
 package io.septimalmind.baboon.tests
 
-import distage.plugins.PluginBase
 import io.septimalmind.baboon.*
 import io.septimalmind.baboon.CompilerTarget.PyTarget
 import io.septimalmind.baboon.parser.model.FSPath
@@ -8,10 +7,8 @@ import io.septimalmind.baboon.parser.model.issues.BaboonIssue
 import io.septimalmind.baboon.tests.BaboonTest.BaboonTestModule
 import io.septimalmind.baboon.translator.BaboonAbstractTranslator
 import io.septimalmind.baboon.typer.model.BaboonFamily
-import izumi.distage.plugins.PluginConfig
 import izumi.distage.testkit.model.TestConfig
 import izumi.functional.bio.Error2
-import izumi.functional.bio.unsafe.UnsafeInstances
 import izumi.fundamentals.collections.nonempty.{NEList, NEString}
 import izumi.fundamentals.platform.files.IzFiles
 import izumi.fundamentals.platform.resources.IzResources
@@ -63,23 +60,8 @@ abstract class PyMcpServerFlagOffEmissionTestBase[F[+_, +_]: Error2: TagKK: Babo
     ),
   )
 
-  override protected def config: TestConfig = super.config.copy(
-    pluginConfig = PluginConfig.const(
-      (new BaboonModuleJvm[Either](
-        CompilerOptions(
-          debug                    = false,
-          individualInputs         = Set.empty,
-          directoryInputs          = Set(FSPath.parse(NEString.unsafeFrom("./baboon-compiler/src/test/resources/mcp-stub-ok"))),
-          metaWriteEvolutionJsonTo = None,
-          lockfile                 = Some(FSPath.parse(NEString.unsafeFrom("./target/baboon.lock"))),
-          emitOnly                 = None,
-          targets                  = Seq(pyTargetOff),
-        ),
-        UnsafeInstances.Lawless_ParallelErrorAccumulatingOpsEither,
-      ) overriddenBy new BaboonJvmPyModule[Either](pyTargetOff)).morph[PluginBase]
-    ),
-    activation = super.config.activation + BaboonModeAxis.Compiler,
-  )
+  override protected def config: TestConfig =
+    translatorConfig(pyTargetOff, new BaboonJvmPyModule[Either](pyTargetOff), modelDir = "./baboon-compiler/src/test/resources/mcp-stub-ok")
 
   private def loadStubFamily(loader: BaboonLoader[F]): F[NEList[BaboonIssue], BaboonFamily] = {
     val root = IzResources

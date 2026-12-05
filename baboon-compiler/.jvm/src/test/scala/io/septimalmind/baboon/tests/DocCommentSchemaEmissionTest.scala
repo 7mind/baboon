@@ -228,27 +228,7 @@ abstract class DocCommentOpenapiEmissionTestBase[F[+_, +_]: Error2: TagKK: Baboo
     ),
   )
 
-  private val baseModule: distage.Module =
-    new BaboonModuleJvm[Either](
-      CompilerOptions(
-        debug                    = false,
-        individualInputs         = Set.empty,
-        directoryInputs          = Set(FSPath.parse(NEString.unsafeFrom("./baboon-compiler/src/test/resources/baboon"))),
-        metaWriteEvolutionJsonTo = None,
-        lockfile                 = Some(FSPath.parse(NEString.unsafeFrom("./target/baboon.lock"))),
-        emitOnly                 = None,
-        targets                  = Seq(oasTarget),
-      ),
-      UnsafeInstances.Lawless_ParallelErrorAccumulatingOpsEither,
-    )
-
-  private val translatorModule: distage.Module = new BaboonJvmOasModule[Either](oasTarget)
-  private val combinedModule: distage.Module   = baseModule overriddenBy translatorModule
-
-  override protected def config: TestConfig = super.config.copy(
-    pluginConfig = PluginConfig.const(combinedModule.morph[PluginBase]),
-    activation   = super.config.activation + BaboonModeAxis.Compiler,
-  )
+  override protected def config: TestConfig = translatorConfig(oasTarget, new BaboonJvmOasModule[Either](oasTarget))
 
   private def loadDocsFamily(loader: BaboonLoader[F]): F[NEList[BaboonIssue], BaboonFamily] = {
     val root = IzResources

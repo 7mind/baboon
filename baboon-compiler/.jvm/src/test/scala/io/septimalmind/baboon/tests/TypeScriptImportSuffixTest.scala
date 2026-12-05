@@ -1,13 +1,10 @@
 package io.septimalmind.baboon.tests
 
-import distage.plugins.PluginBase
 import io.septimalmind.baboon.*
 import io.septimalmind.baboon.CompilerTarget.TsTarget
 import io.septimalmind.baboon.parser.model.FSPath
 import io.septimalmind.baboon.translator.BaboonAbstractTranslator
-import izumi.distage.plugins.PluginConfig
 import izumi.distage.testkit.model.TestConfig
-import izumi.functional.bio.unsafe.UnsafeInstances
 import izumi.fundamentals.collections.nonempty.NEString
 import izumi.fundamentals.platform.files.IzFiles
 import izumi.fundamentals.platform.resources.IzResources
@@ -52,22 +49,11 @@ final class TypeScriptImportSuffixTest extends BaboonTest[Either] {
     ),
   )
 
-  override protected def config: TestConfig = super.config.copy(
-    pluginConfig = PluginConfig.const(
-      (new BaboonModuleJvm[Either](
-        CompilerOptions(
-          debug                    = false,
-          individualInputs         = Set.empty,
-          directoryInputs          = Set(FSPath.parse(NEString.unsafeFrom("./baboon-compiler/src/test/resources/mcp-stub-ok"))),
-          metaWriteEvolutionJsonTo = None,
-          lockfile                 = None,
-          emitOnly                 = None,
-          targets                  = Seq(target),
-        ),
-        UnsafeInstances.Lawless_ParallelErrorAccumulatingOpsEither,
-      ) overriddenBy new BaboonJvmTsModule[Either](target)).morph[PluginBase]
-    ),
-    activation = super.config.activation + BaboonModeAxis.Compiler,
+  override protected def config: TestConfig = translatorConfig(
+    target,
+    new BaboonJvmTsModule[Either](target),
+    modelDir = "./baboon-compiler/src/test/resources/mcp-stub-ok",
+    lockfile = None,
   )
 
   /** Module specifiers of static imports/re-exports (`from "..."`) and dynamic or bare imports (`import("...")`, `import "..."`). */
