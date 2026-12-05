@@ -155,6 +155,17 @@ final class IntRangeDecodeTests: XCTestCase {
         XCTAssertEqual(try decodeValue(u64, "\(Int64.min)"), Decimal(Int64.max) + 1)
     }
 
+    // The window of the legacy form is -2^63 to -1 on the number as it is written: a number below
+    // it by a fraction is not brought into it by dropping the fraction.
+    func testANumberBelowTheLegacyWindowOfU64ByAFractionIsRefused() throws {
+        let u64 = member("u64")
+        XCTAssertEqual(accepted(u64, ["-9223372036854775808.5", "-9223372036854775808.000001", "-9223372036854775809.0"]), [])
+        XCTAssertEqual(try decodeValue(u64, "-9223372036854775808.0"), Decimal(Int64.max) + 1)
+        XCTAssertEqual(try decodeValue(u64, "-9223372036854775807.5"), Decimal(Int64.max) + 2)
+        XCTAssertEqual(try decodeValue(u64, "-1.5"), u64.max)
+        XCTAssertEqual(try decodeValue(u64, "-0.5"), 0)
+    }
+
     // The JSON-number form of a 64-bit value, which older writers produced, decodes exactly.
     func testTheNumberFormOfA64BitValueDecodesExactly() throws {
         let cases: [(String, String)] = [

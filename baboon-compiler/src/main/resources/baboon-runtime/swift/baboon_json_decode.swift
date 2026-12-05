@@ -56,13 +56,23 @@ public enum BaboonJsonDecode {
 
     /// `u64` wire form: a decimal string (canonical) or a JSON number (legacy). A writer with a
     /// signed carrier used to produce `u64` as a signed JSON number, so a negative number down to
-    /// `Int64.min` is that legacy form (docs/json-codecs.md, "64-bit integers").
+    /// `Int64.min` is that legacy form (docs/json-codecs.md, "64-bit integers"). It is judged on
+    /// the number as written: dropping a fraction must not bring a number below `Int64.min` in.
     public static func uint64(_ wire: Any, _ what: String) throws -> UInt64 {
         if let s = wire as? String { return try parse(s, what, UInt64.self) }
         let n = try number(wire, what)
         if let v = exact(n, UInt64.self) { return v }
-        if let legacy = exact(n, Int64.self) { return UInt64(bitPattern: legacy) }
+        if !isBelowInt64(n), let legacy = exact(n, Int64.self) { return UInt64(bitPattern: legacy) }
         throw outOfRange(n, what, UInt64.self)
+    }
+
+    /// Whether `n`, with its fraction, is less than `Int64.min`. Only a decimal can be so by less
+    /// than one: a double has no fraction at that magnitude.
+    private static func isBelowInt64(_ n: NSNumber) -> Bool {
+        if let decimal = n as? NSDecimalNumber {
+            return decimal.decimalValue < Decimal(Int64.min)
+        }
+        return n.doubleValue < Double(Int64.min)
     }
 
     /// The value of `n` as a `T`, or nil when `T` cannot hold it. JSONSerialization yields an
