@@ -279,7 +279,9 @@ fn sec2_each_input_schema_has_draft2020_12_schema_uri() {
 // ---------------------------------------------------------------------------
 // T7 §2.3 reference inputSchema values (authoritative: T5 McpInputSchemaEmitter).
 //
-// These literals match the schemas embedded in the generated mcp_tools_mcp_server.rs
+// The values live in test/mcp-input-schemas.json (shared by the seven sync MCP lanes;
+// test-gen-rust-mcp copies it next to this file). They match the schemas embedded in
+// the generated mcp_tools_mcp_server.rs
 // by McpInputSchemaEmitter and cross-checked against the T7 §2.3 specification in
 // docs/research/mcp-roundtrip-scenario.md and the T5 golden test
 // McpInputSchemaEmissionTest.scala.
@@ -294,110 +296,27 @@ fn sec2_each_input_schema_has_draft2020_12_schema_uri() {
 //   [6] McpTools_describePricing  (D34/T125)
 // ---------------------------------------------------------------------------
 
+fn ref_schema(tool: &str) -> serde_json::Value {
+    static REFS: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    REFS.get_or_init(|| serde_json::from_str(include_str!("mcp-input-schemas.json")).unwrap())[tool].clone()
+}
+
 fn ref_schema_list_collections() -> serde_json::Value {
     // T7 §2.3 Tool 3: list / set / map[str] / map[enum-key]
     // $defs closure: mcp_stub_Color
-    serde_json::json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-            "tags":      { "type": "array", "items": { "type": "string" } },
-            "uniqueIds": { "type": "array", "items": { "type": "string", "format": "int64" }, "uniqueItems": true },
-            "labels":    { "type": "object", "additionalProperties": { "type": "string" } },
-            "byColor": {
-                "type": "object",
-                "additionalProperties": { "type": "string" },
-                "propertyNames": { "type": "string", "enum": ["Red", "Green", "Blue"] }
-            }
-        },
-        "required": ["tags", "uniqueIds", "labels", "byColor"],
-        "$defs": {
-            "mcp_stub_Color": { "type": "string", "enum": ["Red", "Green", "Blue"] }
-        }
-    })
+    ref_schema("McpTools_listCollections")
 }
 
 fn ref_schema_submit_composite() -> serde_json::Value {
     // T7 §2.3 Tool 2: nested DTO + opt[DTO] + enum + foreign-string
     // $defs closure: mcp_stub_Color, mcp_stub_Nested, mcp_stub_Point
-    serde_json::json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-            "nested":     { "$ref": "#/$defs/mcp_stub_Nested" },
-            "maybePoint": { "oneOf": [{ "$ref": "#/$defs/mcp_stub_Point" }, { "type": "null" }] },
-            "color":      { "$ref": "#/$defs/mcp_stub_Color" },
-            "fancy":      { "type": "string" }
-        },
-        "required": ["nested", "color", "fancy"],
-        "$defs": {
-            "mcp_stub_Color": { "type": "string", "enum": ["Red", "Green", "Blue"] },
-            "mcp_stub_Nested": {
-                "type": "object",
-                "properties": {
-                    "point": { "$ref": "#/$defs/mcp_stub_Point" },
-                    "color": { "$ref": "#/$defs/mcp_stub_Color" },
-                    "label": { "oneOf": [{ "type": "string" }, { "type": "null" }] }
-                },
-                "required": ["point", "color"]
-            },
-            "mcp_stub_Point": {
-                "type": "object",
-                "properties": {
-                    "x": { "type": "integer", "format": "int32" },
-                    "y": { "type": "integer", "format": "int32" }
-                },
-                "required": ["x", "y"]
-            }
-        }
-    })
+    ref_schema("McpTools_submitComposite")
 }
 
 fn ref_schema_process_shape() -> serde_json::Value {
     // T7 §2.3 Tool 4: ADT oneOf + recursive Tree
     // $defs closure: mcp_stub_Shape, mcp_stub_Tree, mcp_stub_Shape_Circle, mcp_stub_Shape_Rect
-    serde_json::json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-            "shape": { "$ref": "#/$defs/mcp_stub_Shape" },
-            "tree":  { "$ref": "#/$defs/mcp_stub_Tree" }
-        },
-        "required": ["shape", "tree"],
-        "$defs": {
-            "mcp_stub_Shape": {
-                "oneOf": [
-                    { "$ref": "#/$defs/mcp_stub_Shape_Circle" },
-                    { "$ref": "#/$defs/mcp_stub_Shape_Rect" }
-                ],
-                "description": "ADT discriminator-wrapper encoding: encoded as a single-key JSON object {\"<Branch>\": { ...branch fields... }} where the key is the branch's short name and the value is that branch's field object. Exactly one branch key is present. Known branches: Circle, Rect."
-            },
-            "mcp_stub_Tree": {
-                "type": "object",
-                "properties": {
-                    "value":    { "type": "integer", "format": "int32" },
-                    "left":     { "oneOf": [{ "$ref": "#/$defs/mcp_stub_Tree" }, { "type": "null" }] },
-                    "children": { "type": "array", "items": { "$ref": "#/$defs/mcp_stub_Tree" } }
-                },
-                "required": ["value", "children"]
-            },
-            "mcp_stub_Shape_Circle": {
-                "type": "object",
-                "properties": {
-                    "radius": { "type": "number", "format": "double" }
-                },
-                "required": ["radius"]
-            },
-            "mcp_stub_Shape_Rect": {
-                "type": "object",
-                "properties": {
-                    "w": { "type": "number", "format": "double" },
-                    "h": { "type": "number", "format": "double" }
-                },
-                "required": ["w", "h"]
-            }
-        }
-    })
+    ref_schema("McpTools_processShape")
 }
 
 fn ref_schema_process_tagged() -> serde_json::Value {
@@ -405,95 +324,23 @@ fn ref_schema_process_tagged() -> serde_json::Value {
     // contract carries `id: str`, merged into every branch DTO at typing time.
     // Each branch $defs entry has `id` + own field, both required, NO allOf.
     // Branch order in oneOf is declaration order: TagA then TagB.
-    serde_json::json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-            "tagged": { "$ref": "#/$defs/mcp_stub_Tagged" }
-        },
-        "required": ["tagged"],
-        "$defs": {
-            "mcp_stub_Tagged": {
-                "oneOf": [
-                    { "$ref": "#/$defs/mcp_stub_Tagged_TagA" },
-                    { "$ref": "#/$defs/mcp_stub_Tagged_TagB" }
-                ],
-                "description": "ADT discriminator-wrapper encoding: encoded as a single-key JSON object {\"<Branch>\": { ...branch fields... }} where the key is the branch's short name and the value is that branch's field object. Exactly one branch key is present. Known branches: TagA, TagB."
-            },
-            "mcp_stub_Tagged_TagA": {
-                "type": "object",
-                "properties": {
-                    "id":  { "type": "string" },
-                    "tag": { "type": "string" }
-                },
-                "required": ["id", "tag"]
-            },
-            "mcp_stub_Tagged_TagB": {
-                "type": "object",
-                "properties": {
-                    "id":     { "type": "string" },
-                    "weight": { "type": "integer", "format": "int32" }
-                },
-                "required": ["id", "weight"]
-            }
-        }
-    })
+    ref_schema("McpTools_processTagged")
 }
 
 fn ref_schema_page_points() -> serde_json::Value {
     // T7 §2.3 Tool 5: template-instantiation alias PointPage = Page[Point]
     // $defs closure: mcp_stub_Point, mcp_stub_PointPage
-    serde_json::json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-            "page": { "$ref": "#/$defs/mcp_stub_PointPage" }
-        },
-        "required": ["page"],
-        "$defs": {
-            "mcp_stub_Point": {
-                "type": "object",
-                "properties": {
-                    "x": { "type": "integer", "format": "int32" },
-                    "y": { "type": "integer", "format": "int32" }
-                },
-                "required": ["x", "y"]
-            },
-            "mcp_stub_PointPage": {
-                "type": "object",
-                "properties": {
-                    "items": { "type": "array", "items": { "$ref": "#/$defs/mcp_stub_Point" } },
-                    "total": { "type": "integer", "format": "int32", "minimum": 0 }
-                },
-                "required": ["items", "total"]
-            }
-        }
-    })
+    ref_schema("McpTools_pagePoints")
 }
 
 fn ref_schema_ping() -> serde_json::Value {
     // T7 §2.3 Tool 1: scalar-only, no $defs
-    serde_json::json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-            "seqno": { "type": "integer", "format": "int32" },
-            "label": { "type": "string" }
-        },
-        "required": ["seqno", "label"]
-    })
+    ref_schema("McpTools_ping")
 }
 
 fn ref_schema_describe_pricing() -> serde_json::Value {
     // D34/T125: scalar-only, single string field, no $defs
-    serde_json::json!({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-            "tier": { "type": "string" }
-        },
-        "required": ["tier"]
-    })
+    ref_schema("McpTools_describePricing")
 }
 
 /// Helper: compare the `required` array in a JSON schema as a set.

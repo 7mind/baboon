@@ -1850,6 +1850,7 @@ $BABOON_BIN \
   --rs-generate-mcp-server=true
 
 rsync -a ./test/rust-stub-mcp-overlay/ "$TEST_DIR/rs-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/rs-stub/tests/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -1903,6 +1904,7 @@ $BABOON_BIN \
   --kt-generate-mcp-server=true
 
 rsync -a ./test/kotlin-stub-mcp-overlay/ "$TEST_DIR/kt-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/kt-stub/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -2014,6 +2016,7 @@ $BABOON_BIN \
   --jv-generate-mcp-server=true
 
 rsync -a ./test/java-stub-mcp-overlay/ "$TEST_DIR/jv-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/jv-stub/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -3209,6 +3212,7 @@ $BABOON_BIN \
   --scala-generate-mcp-server=true
 
 rsync -a ./test/scala-stub-mcp-overlay/ "$TEST_DIR/scala-stub-mcp/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/scala-stub-mcp/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -3321,6 +3325,7 @@ $BABOON_BIN \
   --py-generate-mcp-server=true
 
 rsync -a ./test/py-stub-mcp-overlay/ "$TEST_DIR/py-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/py-stub/BaboonTests/mcp/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -4516,6 +4521,7 @@ mv "$TEST_DIR/dt-stub/lib/baboon_mcp_runtime.dart" "$TEST_DIR/dt-stub/packages/b
 
 # Apply MCP overlay (test file + updated pubspec with collection dep)
 rsync -a ./test/dart-stub-mcp-overlay/ "$TEST_DIR/dt-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/dt-stub/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -4660,6 +4666,7 @@ fi
 
 # Apply MCP overlay (Package.swift + McpTests target).
 rsync -a ./test/swift-stub-mcp-overlay/ "$TEST_DIR/sw-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/sw-stub/Tests/McpTests/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
