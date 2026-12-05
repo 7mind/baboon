@@ -7,7 +7,13 @@ package runtime
 
 import baboon.runtime.shared.BaboonCodecContext
 import baboon.runtime.shared.BaboonCodecException
+import baboon.runtime.shared.BaboonJsonDecode
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import my.ok.intrange.IntKeys
 import my.ok.intrange.IntKeys_JsonCodec
 import my.ok.intrange.IntValues
@@ -180,6 +186,92 @@ class IntRangeDecodeTest {
         assertRefused("i64", listOf("1e19", "18446744073709551617e0"))
         assertRefused("u08", listOf("256e0", "-1e0"))
         assertRefused("u64", listOf("1e20"))
+    }
+
+    // The decoders were `jsonPrimitive.int` and `.long`, and for `u64` `content.toULongOrNull()` before
+    // `.long`. Whatever those read for a value inside the range is still read: a string where a number
+    // is expected, JSON whitespace or quotes around the literal, the exponent forms kotlinx takes, and
+    // for `u64` a leading plus and the decimal digits of any script.
+    @ParameterizedTest
+    @CsvSource(
+        "i08, '\"-128\"', -128",
+        "i32, '\"2147483647\"', 2147483647",
+        "u08, '\"255\"', 255",
+        "u32, '\" 7 \"', 7",
+        "i16, '\"007\"', 7",
+        "i64, '\"\\\"-5\\\"\"', -5",
+        "u16, '\" \\\"65535\\\" \"', 65535",
+        "i32, 1e, 1",
+        "i32, 1E+, 1",
+        "i32, 1e-+1, 10",
+        "i08, -e, 0",
+        "u64, '\"+1\"', 1",
+        "u64, +1, 1",
+        "u64, '\"+18446744073709551615\"', 18446744073709551615",
+        "u64, '\"00018446744073709551615\"', 18446744073709551615",
+        "u64, '\"\u0664\u0662\"', 42",
+        "u64, '\"-0\"', 0",
+        "u64, '\" 5 \"', 5",
+        "u64, '\"1e2\"', 100",
+    )
+    fun aSpellingTheEarlierDecodersReadStillDecodes(tpe: String, literal: String, expected: String) {
+        assertEquals(BigInteger(expected), decodeValue(tpe, literal), "$tpe: $literal")
+    }
+
+    // The legacy signed form of `u64` is a number; a negative value in a string is refused in every spelling.
+    @Test
+    fun aNegativeStringIsRefusedForAnUnsignedTypeInEverySpelling() {
+        assertRefused("u64", listOf("\"-1\"", "\" -1 \"", "\"-1e0\"", "\"\\\"-1\\\"\""))
+        assertRefused("u08", listOf("\"-1\"", "\" -1 \"", "\"-1e0\""))
+    }
+
+    private class Earlier(val tpe: String, val now: (JsonElement) -> Any, val before: (JsonElement) -> Any)
+
+    // `before` is the decoder of each type as it was, without the narrowing that followed it.
+    private val earlier = listOf(
+        Earlier("i08", BaboonJsonDecode::i08) { it.jsonPrimitive.long },
+        Earlier("i16", BaboonJsonDecode::i16) { it.jsonPrimitive.long },
+        Earlier("i32", BaboonJsonDecode::i32) { it.jsonPrimitive.long },
+        Earlier("i64", BaboonJsonDecode::i64) { it.jsonPrimitive.long },
+        Earlier("u08", BaboonJsonDecode::u08) { it.jsonPrimitive.long },
+        Earlier("u16", BaboonJsonDecode::u16) { it.jsonPrimitive.long },
+        Earlier("u32", BaboonJsonDecode::u32) { it.jsonPrimitive.long },
+        Earlier("u64", BaboonJsonDecode::u64) { it.jsonPrimitive.content.toULongOrNull() ?: it.jsonPrimitive.long },
+    )
+
+    // Every string of up to four of these characters, as a JSON string and, where kotlinx parses it
+    // as one, as an unquoted literal: the decoder reads what the earlier one read, unless the value
+    // is outside the range or a negative one stands in a string for `u64`. Strings this short
+    // cannot reach the two losses of kotlinx (a literal beyond 64 bits, an exponent form through a
+    // double), so the earlier value is the value written. One thing is read that was not: `.long`
+    // could not hold an exponent form of a `u64` above the signed range (`1e19`).
+    @Test
+    fun everyShortSpellingDecodesAsTheEarlierDecodersReadIt() {
+        val alphabet = listOf('0', '1', '9', '-', '+', 'e', 'E', '.', ' ', '"', '\u0663')
+        val spellings = generateSequence(listOf("")) { layer -> layer.flatMap { prefix -> alphabet.map { prefix + it } } }.drop(1).take(4).flatten()
+        val differences = mutableListOf<String>()
+        for (spelling in spellings) {
+            val literal = spelling.takeIf { ' ' !in it && '"' !in it }
+                ?.let { runCatching { Json.parseToJsonElement("[$it]").jsonArray[0] }.getOrNull() }
+                ?.takeIf { it is JsonPrimitive && !it.isString }
+            for (wire in listOfNotNull(JsonPrimitive(spelling), literal)) {
+                for (e in earlier) {
+                    val m = members.getValue(e.tpe)
+                    val before = runCatching { big(e.before(wire)) }.getOrNull()?.let {
+                        when {
+                            it >= m.min && it <= m.max -> it
+                            // the legacy signed form of `u64`
+                            e.tpe == "u64" && !wire.jsonPrimitive.isString -> big(it.toLong().toULong())
+                            else -> null
+                        }
+                    }
+                    val now = runCatching { big(e.now(wire)) }.getOrNull()
+                    val beyondTheSignedRange = e.tpe == "u64" && before == null && now != null && now > big(Long.MAX_VALUE)
+                    if (before != now && !beyondTheSignedRange) differences += "${e.tpe}: $wire was $before, is $now"
+                }
+            }
+        }
+        assertEquals(emptyList<String>(), differences.take(20), "${differences.size} differences")
     }
 
     @ParameterizedTest
