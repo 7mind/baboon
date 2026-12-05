@@ -65,9 +65,55 @@ Reader leniency is what makes the change backward compatible: a JSON document pr
 older compiler, with `i64`/`u64` as numbers, still decodes everywhere. The one case that cannot
 be made compatible is a numeric token above 2^53 read by TypeScript — `JSON.parse` destroyed the
 value before the codec was reached, so `BaboonInt64.read` refuses it with a diagnostic naming the
-producer requirement rather than returning a rounded integer.
+producer requirement rather than returning a rounded integer. Dart's `jsonDecode` does the same to
+a token beyond the signed 64‑bit range, which only the upper half of `u64` reaches, and the Dart
+reader refuses it likewise.
 
 Map keys are unaffected: JSON object keys are strings in all cases (see "Map keys").
+
+The older number form of `u64` came in two renderings: the unsigned value, and the signed value
+of a 64‑bit carrier, in which the upper half of `u64` is a negative number (`-1` for
+`18446744073709551615`). Kotlin writers produced the signed one before 0.0.196 and Scala writers
+before 0.0.111. The Scala, Java, Kotlin, Dart and Swift readers keep reading a negative **number**
+from −2^63 to −1 as that two's‑complement rendering; the C#, Rust, Python and TypeScript readers
+refuse it. The string form never carried a negative value and no reader accepts one. See "Integer
+ranges" for everything else outside the range.
+
+## Integer ranges
+
+A JSON integer outside the range of its type is a decode failure in every backend. It is neither
+narrowed into the range (`4294967297` is not `1` for an `i32`) nor kept in a wider carrier (`300`
+is not a `u08`). The reader reports it the way it reports any other decode failure.
+
+| Type | Least | Greatest |
+|---|---|---|
+| `i08` | −128 | 127 |
+| `i16` | −32768 | 32767 |
+| `i32` | −2147483648 | 2147483647 |
+| `i64` | −9223372036854775808 | 9223372036854775807 |
+| `u08` | 0 | 255 |
+| `u16` | 0 | 65535 |
+| `u32` | 0 | 4294967295 |
+| `u64` | 0 | 18446744073709551615 |
+
+The rule holds for member values, collection elements and map keys, for both wire forms of the
+64‑bit types, and for the `$ak` kind of an `any` envelope, which is a byte. The particulars:
+
+- The legacy signed number form of `u64` (see "64‑bit integers") is the one negative form an
+  unsigned type accepts, in the readers named there. `u08`, `u16` and `u32` have no such form: a
+  negative value is refused, including the signed carrier numbers that Scala writers older than
+  0.0.111 produced for their upper halves.
+- A number the platform's JSON parser has already rounded cannot be checked against the range of
+  the value that was written, so it is refused: by TypeScript beyond 2^53 − 1, and by Dart beyond
+  the signed 64‑bit range, which is where `jsonDecode` starts to yield a double. A `u64` above
+  2^63 − 1 written as a number is therefore not readable in Dart; the string form is.
+- A number written with a fraction or an exponent is read or refused as the backend's JSON library
+  does it; where it is read, the result is held to the range.
+- In Python the range is a constraint of the member's type (`BaboonI08` … `BaboonU64` in
+  `baboon_runtime_shared.py`), so pydantic refuses an out‑of‑range integer when a model is
+  constructed in code as well as when it is decoded.
+- The Scala backend writes and reads map keys of `u08`, `u16` and `u32` in the signed form of
+  their carrier (`"-1"` for 255), which no other backend does. Its `u64` keys are unsigned.
 
 ## Map keys
 
