@@ -3,12 +3,11 @@
 // Exercises the abstract-interface / implements contract idiom emitted by the
 // Dart backend for the my.ok.extracted.contracts fixture.
 //
-// Three categories per requirement:
+// Two categories per requirement:
 //   (a) Contract variant — a concrete type that implements B is accepted through
 //       a B-typed variable and its B-declared getter is readable via that ref.
 //   (b) Mirror variant — B exists as a standalone abstract interface; the host
 //       concrete type does NOT implement it; a probe type DOES.
-//   (c) Member-set spot-check — declared getters match documented fields.
 //
 // All failure paths throw unconditionally.  Dart's `assert` is vacuous in
 // release mode, so every check uses explicit `throw`.
@@ -64,13 +63,6 @@ void main() {
       final IBox ref = obj as IBox;
       require(ref.count == 3, 'count through IBox ref on StrBox must be 3');
     });
-
-    test('IBox member set is exactly {count}', () {
-      // Verify via static structural conformance: IBox declares `int get count`.
-      // Instantiate a minimal anonymous implementor and read count.
-      final IBox ref = IntBox(count: 5, item: 0);
-      require(ref.count == 5, 'IBox.count getter must be present and readable');
-    });
   });
 
   // ── Req 1: IMirroredPayload (mirror) — standalone; IntPayload NOT implements ──
@@ -91,12 +83,6 @@ void main() {
       final obj = IntPayload(label: 'x', value: 1);
       require(obj is! IMirroredPayload,
           'IntPayload must NOT implement IMirroredPayload (mirror, not wired onto host)');
-    });
-
-    test('IMirroredPayload member set: label is declared', () {
-      // Verified structurally: IMirroredPayload.label is a getter.
-      final IMirroredPayload ref = IntPayloadProbe(label: 'check');
-      require(ref.label == 'check', 'IMirroredPayload.label getter must be present and readable');
     });
   });
 
@@ -130,16 +116,6 @@ void main() {
       final ITagMirror ref = IntTagMirrorProbe(label: 'mirror');
       require(ref.label == 'mirror', 'label through ITagMirror ref must be "mirror"');
     });
-
-    test('ITagged member set: label is declared', () {
-      final ITagged ref = IntTagged(label: 'tagcheck', extra: 0);
-      require(ref.label == 'tagcheck', 'ITagged.label getter must be present');
-    });
-
-    test('ITagMirror member set: label is declared', () {
-      final ITagMirror ref = IntTagMirrorProbe(label: 'mirrorcheck');
-      require(ref.label == 'mirrorcheck', 'ITagMirror.label getter must be present');
-    });
   });
 
   // ── Req 4: IKey (contract) — templated id host ────────────────────────────
@@ -160,11 +136,6 @@ void main() {
     test('IntKey key readable through IKey-typed reference', () {
       final IKey ref = IntKey(key: 99, v: 0);
       require(ref.key == 99, 'key through IKey ref must be 99');
-    });
-
-    test('IKey member set: key is declared', () {
-      final IKey ref = IntKey(key: 5, v: 0);
-      require(ref.key == 5, 'IKey.key getter must be present');
     });
   });
 
@@ -203,13 +174,6 @@ void main() {
       require(ref.own == 10, 'own through IContainer ref must be 10');
       require(ref.second == 20, 'second through IContainer ref must be 20');
       require(ref.base_field == 30, 'base_field through IContainer ref must be 30');
-    });
-
-    test('IContainer member set: own, second, base_field declared', () {
-      final IContainer ref = IntContainer(own: 1, item: 0, first: 0, second: 2, base_field: 3);
-      require(ref.own == 1, 'IContainer.own getter must be present');
-      require(ref.second == 2, 'IContainer.second getter must be present');
-      require(ref.base_field == 3, 'IContainer.base_field getter must be present');
     });
   });
 }

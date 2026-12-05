@@ -17,9 +17,6 @@
 //   (b) Mirror variant — same shape verification for mirror traits (ITagMirror,
 //       IMirroredPayload). Mirror hosts (IntPayload) do NOT implement their
 //       mirror trait — mirror carries no model-level host↔trait relationship.
-//   (c) Member-set spot-check — compile-time: every field named in B's trait
-//       declaration must match the names/types used in the `impl` block; any
-//       mismatch causes a compile error.
 //
 // Host-coupling guard (D21/T53):
 //   `fn needs_ibox<T: IBox>(_: &T) {}; needs_ibox(&IntBox{…})` compiles ONLY
@@ -292,38 +289,4 @@ fn itagmirror_mirror_variant_inttagged_does_not_implement_itagmirror() {
     let host = IntTagged { label: "x".to_string(), extra: 5 };
     let label: &str = host.label.as_str();
     let _ = label;  // fields accessible but trait unimplemented
-}
-
-// ── (c) Member-set spot-check ───────────────────────────────────────────────
-
-#[test]
-fn imirroredpayload_member_set_has_exactly_label() {
-    // Compile-time: the `impl IMirroredPayload for FixMirroredPayload` block
-    // above requires fn label(&self) -> &String — any name/type mismatch is a CE.
-    let fix = FixMirroredPayload { label: "spot".to_string() };
-    let label = read_imir_label(&fix);
-    if label != "spot" { panic!("IMirroredPayload.label spot-check failed: '{}'", label); }
-}
-
-#[test]
-fn ibox_member_set_has_exactly_count() {
-    let fix = FixBox { count: 11 };
-    let count = read_ibox_count(&fix);
-    if count != 11 { panic!("IBox.count spot-check failed: {}", count); }
-}
-
-#[test]
-fn ikey_member_set_has_exactly_key() {
-    let fix = FixKey { key: 12345 };
-    let k = read_ikey_key(&fix);
-    if k != 12345 { panic!("IKey.key spot-check failed: {}", k); }
-}
-
-#[test]
-fn icontainer_member_set_has_own_second_base_field() {
-    let fix = FixContainer { own: 10, second: 20, base_field: 30 };
-    let (own, second, base_field) = read_icontainer_fields(&fix);
-    if own != 10 { panic!("IContainer.own spot-check failed: {}", own); }
-    if second != 20 { panic!("IContainer.second spot-check failed: {}", second); }
-    if base_field != 30 { panic!("IContainer.base_field spot-check failed: {}", base_field); }
 }

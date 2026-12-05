@@ -12,8 +12,6 @@
 //       member set (compile-time usage of every member), AND the host type
 //       does NOT implement it. The negative is documented as a commented
 //       non-compiling snippet (C# has no negative compile-time assert).
-//   (c) Member-set spot-check — verify field names and types in B's interface
-//       declaration by reading them through a B-typed reference.
 //
 // Runtime checks use explicit throws (not Assert.That / Debug.Assert).
 // See service-acceptance precedent: Debug.Assert is a no-op in release mode.
@@ -160,48 +158,6 @@ namespace ConversionsTest
             bool hostIsB = (object)host is ITagMirror;
             Require(!hostIsB,
                 "IntTagged must NOT implement ITagMirror (it carries ITagged, the contract variant)");
-        }
-
-        // ── (c) Member-set spot-check ─────────────────────────────────────────
-
-        [Test]
-        public void IMirroredPayload_MemberSet_HasExactlyLabel()
-        {
-            // IMirroredPayload declares: Label: String.
-            // Exercise via compile-time usage (the assignment already compiles only
-            // if the member exists with the right type).
-            IntPayloadProbe probe = new IntPayloadProbe(Label: "spot");
-            IMirroredPayload b = probe;
-            string label = b.Label;   // must be String / compile-time type check
-            Require(label == "spot", $"IMirroredPayload.Label spot-check failed: '{label}'");
-        }
-
-        [Test]
-        public void IBox_MemberSet_HasExactlyCount()
-        {
-            IntBox box = new IntBox(Count: 11, Item: 0);
-            IBox b = box;
-            int count = b.Count;   // Int32
-            Require(count == 11, $"IBox.Count spot-check failed: {count}");
-        }
-
-        [Test]
-        public void IKey_MemberSet_HasExactlyKey()
-        {
-            IntKey key = new IntKey(Key: 12345L, V: 0);
-            IKey b = key;
-            long k = b.Key;   // Int64
-            Require(k == 12345L, $"IKey.Key spot-check failed: {k}");
-        }
-
-        [Test]
-        public void IContainer_MemberSet_HasOwnSecondBaseField()
-        {
-            IntContainer c = new IntContainer(Own: 10, Item: 0, First: 0, Second: 20, Base_field: 30);
-            IContainer b = c;
-            Require(b.Own == 10, $"IContainer.Own spot-check failed: {b.Own}");
-            Require(b.Second == 20, $"IContainer.Second spot-check failed: {b.Second}");
-            Require(b.Base_field == 30, $"IContainer.Base_field spot-check failed: {b.Base_field}");
         }
     }
 }

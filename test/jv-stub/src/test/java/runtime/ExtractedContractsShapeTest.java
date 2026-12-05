@@ -14,8 +14,6 @@
 //       member set. The probe type DOES implement B (compile-time typed
 //       assignment). The mirror host does NOT implement B. The negative is
 //       verified at runtime via `instanceof`.
-//   (c) Member-set spot-check — field names and types verified through B-typed
-//       bindings (compile-time + runtime).
 package runtime;
 
 import my.ok.extracted.contracts.*;
@@ -146,40 +144,5 @@ class ExtractedContractsShapeTest {
         boolean hostIsB = ((Object) host) instanceof ITagMirror;
         require(!hostIsB,
             "IntTagged must NOT implement ITagMirror (it carries ITagged, the contract variant)");
-    }
-
-    // ── (c) Member-set spot-checks ─────────────────────────────────────────────
-
-    @Test
-    void iMirroredPayload_memberSet_hasExactlyLabel() {
-        IntPayloadProbe probe = new IntPayloadProbe("spot");
-        IMirroredPayload b = probe;
-        String label = b.label(); // compile-time: String
-        require("spot".equals(label), "IMirroredPayload.label spot-check failed: '" + label + "'");
-    }
-
-    @Test
-    void iBox_memberSet_hasExactlyCount() {
-        IntBox box = new IntBox(11, 0);
-        IBox b = box;
-        int count = b.count(); // compile-time: int
-        require(count == 11, "IBox.count spot-check failed: " + count);
-    }
-
-    @Test
-    void iKey_memberSet_hasExactlyKey() {
-        IntKey key = new IntKey(12345L, 0);
-        IKey b = key;
-        long k = b.key(); // compile-time: long
-        require(k == 12345L, "IKey.key spot-check failed: " + k);
-    }
-
-    @Test
-    void iContainer_memberSet_hasOwnSecondBaseField() {
-        IntContainer c = new IntContainer(10, 0, 0, 20, 30);
-        IContainer b = c;
-        require(b.own() == 10, "IContainer.own spot-check failed: " + b.own());
-        require(b.second() == 20, "IContainer.second spot-check failed: " + b.second());
-        require(b.base_field() == 30, "IContainer.base_field spot-check failed: " + b.base_field());
     }
 }

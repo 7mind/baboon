@@ -11,8 +11,6 @@
 //   (b) Mirror variant — B exists as a standalone trait with the expected
 //       member set (compile-time usage of every member), AND the host type
 //       does NOT extend it. Negative verified via `isInstanceOf` check.
-//   (c) Member-set spot-check — field names and types verified through
-//       B-typed bindings (compile-time + runtime).
 //
 // Runtime checks use explicit throws, not org.scalatest assert, because
 // assert may be eliminated by the JVM assertion flag.
@@ -121,36 +119,5 @@ class ExtractedContractsShapeSpec extends AnyFunSuite {
     val hostIsB: Boolean = (host: Any).isInstanceOf[ITagMirror]
     require(!hostIsB,
       "IntTagged must NOT be an ITagMirror (it carries ITagged, the contract variant)")
-  }
-
-  // ── (c) Member-set spot-check ──────────────────────────────────────────────
-
-  test("IMirroredPayload member set: has exactly label: String") {
-    val probe = IntPayloadProbe(label = "spot")
-    val b: IMirroredPayload = probe
-    val label: String = b.label  // compile-time type assertion: String
-    require(label == "spot", s"IMirroredPayload.label spot-check failed: '$label'")
-  }
-
-  test("IBox member set: has exactly count: Int") {
-    val box = IntBox(count = 11, item = 0)
-    val b: IBox = box
-    val count: Int = b.count  // compile-time: Int
-    require(count == 11, s"IBox.count spot-check failed: $count")
-  }
-
-  test("IKey member set: has exactly key: Long") {
-    val key = IntKey(key = 12345L, v = 0)
-    val b: IKey = key
-    val k: Long = b.key  // compile-time: Long
-    require(k == 12345L, s"IKey.key spot-check failed: $k")
-  }
-
-  test("IContainer member set: has own: Int, second: Int, base_field: Int") {
-    val c = IntContainer(own = 10, item = 0, first = 0, second = 20, base_field = 30)
-    val b: IContainer = c
-    require(b.own == 10, s"IContainer.own spot-check failed: ${b.own}")
-    require(b.second == 20, s"IContainer.second spot-check failed: ${b.second}")
-    require(b.base_field == 30, s"IContainer.base_field spot-check failed: ${b.base_field}")
   }
 }

@@ -3,12 +3,11 @@
 // Exercises the protocol conformance idiom emitted by the Swift backend for the
 // my.ok.extracted.contracts fixture (extracted-contracts-ok/).
 //
-// Three categories per requirement:
+// Two categories per requirement:
 //   (a) Contract variant — a concrete type conforming to protocol B is accepted
 //       via a `(any B)` existential; its B-declared property is readable through it.
 //   (b) Mirror variant — B is a standalone protocol; the host concrete type does
 //       NOT conform to it; a probe type DOES.
-//   (c) Member-set spot-check — declared protocol properties match documented fields.
 //
 // All failure paths use unconditional throws — never vacuous unlike Swift's
 // `assert(...)` which compiles away under `-O` in release mode.
@@ -46,12 +45,6 @@ final class ExtractedContractsTests: XCTestCase {
         try require(ref.count == 3, "count through IBox existential on StrBox must be 3 (req 8: >=2 instantiations)")
     }
 
-    func testIBox_memberSet_count() throws {
-        // Structural: protocol IBox declares `var count: Int32 { get }`
-        let ref: any IBox = IntBox(count: 5, item: 0)
-        try require(ref.count == 5, "IBox.count must be readable via existential")
-    }
-
     // MARK: — Req 1: IMirroredPayload (mirror) — standalone; IntPayload does NOT conform
 
     func testIntPayloadProbe_conformsToIMirroredPayload() throws {
@@ -67,11 +60,6 @@ final class ExtractedContractsTests: XCTestCase {
         let isConforming = obj is any IMirroredPayload
         try require(!isConforming,
             "IntPayload must NOT conform to IMirroredPayload (mirror is standalone, not wired onto host)")
-    }
-
-    func testIMirroredPayload_memberSet_label() throws {
-        let ref: any IMirroredPayload = IntPayloadProbe(label: "check")
-        try require(ref.label == "check", "IMirroredPayload.label must be readable via existential")
     }
 
     // MARK: — Req 5: ITagged (contract) / ITagMirror (mirror) — multiple clauses
@@ -95,16 +83,6 @@ final class ExtractedContractsTests: XCTestCase {
         try require(ref.label == "m", "label through ITagMirror existential must be 'm'")
     }
 
-    func testITagged_memberSet_label() throws {
-        let ref: any ITagged = IntTagged(label: "tagcheck", extra: 0)
-        try require(ref.label == "tagcheck", "ITagged.label must be readable via existential")
-    }
-
-    func testITagMirror_memberSet_label() throws {
-        let ref: any ITagMirror = IntTagMirrorProbe(label: "mirrorcheck")
-        try require(ref.label == "mirrorcheck", "ITagMirror.label must be readable via existential")
-    }
-
     // MARK: — Req 4: IKey (contract) — templated id host
 
     func testIntKey_conformsToIKey() throws {
@@ -117,11 +95,6 @@ final class ExtractedContractsTests: XCTestCase {
         let obj = StrKey(key: 5, v: "x")
         let ref: any IKey = obj
         try require(ref.key == Int64(5), "key through IKey existential on StrKey must be 5 (>=2 instantiations)")
-    }
-
-    func testIKey_memberSet_key() throws {
-        let ref: any IKey = IntKey(key: 1, v: 0)
-        try require(ref.key == Int64(1), "IKey.key must be readable via existential")
     }
 
     // MARK: — Req 3: IResult (contract) — ADT host
@@ -146,12 +119,5 @@ final class ExtractedContractsTests: XCTestCase {
         try require(ref.own == 10, "own through IContainer existential must be 10")
         try require(ref.second == 20, "second through IContainer existential must be 20")
         try require(ref.base_field == 30, "base_field through IContainer existential must be 30")
-    }
-
-    func testIContainer_memberSet_ownSecondBaseField() throws {
-        let ref: any IContainer = IntContainer(own: 1, item: 0, first: 0, second: 2, base_field: 3)
-        try require(ref.own == 1, "IContainer.own must be readable via existential")
-        try require(ref.second == 2, "IContainer.second must be readable via existential")
-        try require(ref.base_field == 3, "IContainer.base_field must be readable via existential")
     }
 }
