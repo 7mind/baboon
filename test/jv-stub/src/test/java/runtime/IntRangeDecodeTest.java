@@ -209,41 +209,57 @@ public class IntRangeDecodeTest {
         "i64, 9223372036854775807",
         "i64, 9007199254740993",
         "u64, 9007199254740993",
+        "u64, 9223372036854775807",
+        "u64, 9223372036854775808",
         "u64, 18446744073709551615",
     })
     void theNumberFormOfA64BitValueDecodesExactly(String tpe, String literal) throws Exception {
         assertEquals(new BigInteger(literal), MEMBERS.get(tpe).read().apply(decodeValues(tpe, literal)));
     }
 
-    // Jackson holds a number written with a fraction or an exponent as a double. The value that
-    // counts is the one the double holds, exactly; its shortest decimal spelling is another number.
+    // Jackson holds a number written with a fraction or an exponent as a double. Strictly between
+    // -2^63 and 2^63 the value that counts is the one the double holds, exactly; its shortest
+    // decimal spelling is another number.
     @ParameterizedTest
     @CsvSource({
-        "u64, 9223372036854775808.0, 9223372036854775808",
-        "u64, 1e19, 10000000000000000000",
-        "u64, 1.0, 1",
-        "i64, -9223372036854775808.0, -9223372036854775808",
-        "i64, 1.0, 1",
-        "i32, 1.0, 1",
+        "u64, 4611686018427387904.0, 4611686018427387904",
+        "u64, 9223372036854774784.0, 9223372036854774784",
+        "i64, 4611686018427387904.0, 4611686018427387904",
+        "i64, -9223372036854774784.0, -9223372036854774784",
         "u08, 255.0, 255",
     })
     void aNumberHeldAsADoubleDecodesToTheValueItHolds(String tpe, String literal, String expected) throws Exception {
         assertEquals(new BigInteger(expected), MEMBERS.get(tpe).read().apply(decodeValues(tpe, literal)), tpe + ": " + literal);
     }
 
-    // -2^63 is the legacy signed form of 2^63 in whatever spelling the number has.
+    @ParameterizedTest
+    @ValueSource(strings = {"i08", "i16", "i32", "i64", "u08", "u16", "u32", "u64"})
+    void aSmallNumberWithAFractionOfZeroDecodes(String tpe) throws Exception {
+        assertEquals(BigInteger.ONE, MEMBERS.get(tpe).read().apply(decodeValues(tpe, "1.0")));
+    }
+
+    // The double 2^63 is what Jackson makes of 9223372036854775807.0 and of 9223372036854775808.0
+    // alike, and -2^63 of -9223372036854775808.0 and of -9223372036854775809.0: at or beyond 2^63
+    // in magnitude a double no longer tells a literal inside a 64-bit type from its neighbour
+    // outside, so it is refused for both types (docs/json-codecs.md, "64-bit integers"). The
+    // integer spelling of the same values is exact and decodes (the cases above).
+    @ParameterizedTest
+    @ValueSource(strings = {"i64", "u64"})
+    void aDoubleAtOrBeyondTwoToThe63rdIsRefused(String tpe) throws Exception {
+        assertRefused(tpe, List.of("-9223372036854775808.0", "-9223372036854775809.0", "9223372036854775807.0", "9223372036854775808.0", "1e19"));
+    }
+
+    // A negative number inside that bound is the legacy signed form of `u64` with a fraction too.
     @Test
     void aNegativeDoubleIsTheLegacySignedFormOfU64() throws Exception {
         var m = MEMBERS.get("u64");
-        assertEquals(BigInteger.ONE.shiftLeft(Long.SIZE - 1), m.read().apply(decodeValues("u64", "-9223372036854775808.0")));
         assertEquals(m.max(), m.read().apply(decodeValues("u64", "-1.0")));
+        assertEquals(BigInteger.ONE.shiftLeft(Long.SIZE - 1).add(BigInteger.valueOf(1024)), m.read().apply(decodeValues("u64", "-9223372036854774784.0")));
     }
 
-    // The double nearest to the greatest `i64` written with a fraction is 2^63, and the next double
-    // below -2^63 is -2^63 - 2048.
     @Test
     void aNumberHeldAsADoubleOutsideTheRangeIsRefused() throws Exception {
-        assertRefused("i64", List.of("9223372036854775808.0", "9223372036854775807.0", "-9223372036854777856.0", "1e19"));
+        assertRefused("i64", List.of("-9223372036854777856.0", "1e19"));
         assertRefused("u64", List.of("18446744073709551616.0", "18446744073709551615.0", "-9223372036854777856.0", "1e20"));
         assertRefused("i32", List.of("2147483648.0", "1e10"));
         assertRefused("u08", List.of("256.0", "-1.0"));

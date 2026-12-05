@@ -103,12 +103,15 @@ public interface BaboonJsonCodec<T> extends BaboonCodecData {
 
     // The number a node holds, digit for digit. For a double that is its binary value:
     // `decimalValue()` and `bigIntegerValue()` give the shortest decimal that names the double,
-    // which is another number (9223372036854776000 for 2^63).
+    // which is another number. A double at or beyond 2^63 in magnitude is not read at all: it is
+    // also what the parser made of the literals beside it, those inside a 64-bit type and those
+    // outside it alike (2^63 of 9223372036854775807.0), and nothing tells which one was written.
     private static BigDecimal held(JsonNode wire, String tpe) {
         if (wire.isFloatingPointNumber() && !wire.isBigDecimal()) {
             double value = wire.doubleValue();
-            if (Double.isNaN(value) || Double.isInfinite(value)) {
-                throw outOfRange(tpe, wire.asText());
+            // NaN fails the comparison as well.
+            if (!(Math.abs(value) < 0x1p63)) {
+                throw new BaboonCodecException.DecoderFailure(tpe + " out of range: the JSON number " + wire.asText() + " is beyond the 64-bit integers that are read exactly");
             }
             return new BigDecimal(value);
         }

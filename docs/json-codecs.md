@@ -48,7 +48,7 @@ all rejected. The OpenAPI and MCP schemas advertise the canonical form only:
 
 `i64` and `u64` are written as decimal strings by every backend. Every backend's reader accepts
 the string form, and reads the older JSON‑number form as far as its platform reads a number
-exactly; the three limits are listed below.
+exactly; the four limits are listed below.
 
 The asymmetry is JavaScript's. A JSON number beyond `Number.MAX_SAFE_INTEGER` (2^53 − 1) has
 already been rounded by `JSON.parse` before any codec runs, so a `i64` value such as
@@ -63,7 +63,7 @@ number at all; the string always carries the canonical **unsigned** decimal form
 (`18446744073709551615` for `u64` max), never a signed two's‑complement rendering.
 
 Reader leniency is what makes the change backward compatible: a JSON document produced by an
-older compiler, with `i64`/`u64` as numbers, still decodes, with three exceptions. In each of
+older compiler, with `i64`/`u64` as numbers, still decodes, with four exceptions. In each of
 them the reader refuses the number rather than return another value, and reads the same value in
 the string form:
 
@@ -76,6 +76,11 @@ the string form:
   least `i64`: `-9223372036854775808` is read, as the least `i64` or as the legacy form of 2^63
   for a `u64` (below), and `-9223372036854775808.0` is refused for both, because the double it
   becomes is also what `jsonDecode` makes of the integers just below the range.
+- **Java**: a number that Jackson holds as a double at or beyond ±2^63, which is what it makes of
+  a number of that size written with a fraction or an exponent. The reason is Dart's: the double
+  2^63 stands for `9223372036854775807.0` and for `9223372036854775808.0` alike, and −2^63 for
+  `-9223372036854775808.0` and for `-9223372036854775809.0`, so all four are refused, for an `i64`
+  and for a `u64`. An integer literal is held exactly, whatever its size, and is read.
 - **C#**: a `u64` number above 2^63 − 1. Newtonsoft holds it as a `BigInteger`, which the reader
   does not convert.
 
@@ -114,10 +119,10 @@ The rule holds for member values, collection elements and map keys, for both wir
   negative value is refused, including the signed carrier numbers that Scala writers older than
   0.0.111 produced for their upper halves.
 - A number the platform's JSON parser has already rounded cannot be checked against the range of
-  the value that was written, so it is refused: by TypeScript beyond 2^53 − 1, and by Dart when it
-  arrives as a double at or beyond ±2^63 (see "64‑bit integers"). A `u64` above 2^63 − 1 written
-  as a number is therefore not readable in Dart, nor in C#, which has a limit of its own there; the
-  string form is.
+  the value that was written, so it is refused: by TypeScript beyond 2^53 − 1, and by Dart and Java
+  when it arrives as a double at or beyond ±2^63 (see "64‑bit integers"). A `u64` above 2^63 − 1
+  written as a number is therefore not readable in Dart, nor in C#, which has a limit of its own
+  there; the string form is.
 - A number written with a fraction or an exponent (`1.0`, `1e2`) is a form no Baboon writer
   produces for an integer, and nothing is promised about it: the backends differ on whether they
   refuse it, drop the fraction or hand it on, and at the ends of the 64‑bit range the platform's
