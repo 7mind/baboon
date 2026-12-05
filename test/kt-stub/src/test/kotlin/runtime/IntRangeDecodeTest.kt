@@ -11,6 +11,7 @@ import baboon.runtime.shared.BaboonJsonDecode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -229,12 +230,12 @@ class IntRangeDecodeTest {
 
     // `before` is the decoder of each type as it was, without the narrowing that followed it.
     private val earlier = listOf(
-        Earlier("i08", BaboonJsonDecode::i08) { it.jsonPrimitive.long },
-        Earlier("i16", BaboonJsonDecode::i16) { it.jsonPrimitive.long },
-        Earlier("i32", BaboonJsonDecode::i32) { it.jsonPrimitive.long },
+        Earlier("i08", BaboonJsonDecode::i08) { it.jsonPrimitive.int },
+        Earlier("i16", BaboonJsonDecode::i16) { it.jsonPrimitive.int },
+        Earlier("i32", BaboonJsonDecode::i32) { it.jsonPrimitive.int },
         Earlier("i64", BaboonJsonDecode::i64) { it.jsonPrimitive.long },
-        Earlier("u08", BaboonJsonDecode::u08) { it.jsonPrimitive.long },
-        Earlier("u16", BaboonJsonDecode::u16) { it.jsonPrimitive.long },
+        Earlier("u08", BaboonJsonDecode::u08) { it.jsonPrimitive.int },
+        Earlier("u16", BaboonJsonDecode::u16) { it.jsonPrimitive.int },
         Earlier("u32", BaboonJsonDecode::u32) { it.jsonPrimitive.long },
         Earlier("u64", BaboonJsonDecode::u64) { it.jsonPrimitive.content.toULongOrNull() ?: it.jsonPrimitive.long },
     )
