@@ -283,9 +283,7 @@ package baboon.runtime.shared {
   trait AbstractBaboonUebaCodecs extends AbstractBaboonCodecs
 
   class LEDataInputStream(stream: InputStream) extends InputStream with DataInput {
-    private val dataIn           = new DataInputStream(stream)
-    private val buffer           = ByteBuffer.allocate(8)
-    private val order: ByteOrder = ByteOrder.LITTLE_ENDIAN
+    private val dataIn = new DataInputStream(stream)
 
     @throws[IOException]
     override def read(b: Array[Byte]): Int = dataIn.read(b)
@@ -341,34 +339,13 @@ package baboon.runtime.shared {
     }
 
     @throws[IOException]
-    override def readInt(): Int = {
-      buffer.clear()
-      buffer
-        .order(ByteOrder.BIG_ENDIAN)
-        .putInt(dataIn.readInt())
-        .flip()
-      buffer.order(order).getInt()
-    }
+    override def readInt(): Int = java.lang.Integer.reverseBytes(dataIn.readInt())
 
     @throws[IOException]
-    override def readLong(): Long = {
-      buffer.clear()
-      buffer
-        .order(ByteOrder.BIG_ENDIAN)
-        .putLong(dataIn.readLong())
-        .flip()
-      buffer.order(order).getLong()
-    }
+    override def readLong(): Long = java.lang.Long.reverseBytes(dataIn.readLong())
 
     @throws[IOException]
-    override def readShort(): Short = {
-      buffer.clear()
-      buffer
-        .order(ByteOrder.BIG_ENDIAN)
-        .putShort(dataIn.readShort())
-        .flip()
-      buffer.order(order).getShort()
-    }
+    override def readShort(): Short = java.lang.Short.reverseBytes(dataIn.readShort())
 
     @throws[IOException]
     override def readUnsignedByte(): Int = dataIn.readByte() & 0xFF

@@ -1,12 +1,9 @@
 package baboon.runtime.shared;
 
 import java.io.*;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 
 public class LEDataInputStream extends InputStream implements DataInput {
     private final DataInputStream dataIn;
-    private final ByteBuffer buffer = ByteBuffer.allocate(8);
 
     public LEDataInputStream(InputStream stream) {
         this.dataIn = new DataInputStream(stream);
@@ -33,9 +30,7 @@ public class LEDataInputStream extends InputStream implements DataInput {
 
     @Override
     public short readShort() throws IOException {
-        buffer.clear();
-        buffer.order(ByteOrder.BIG_ENDIAN).putShort(dataIn.readShort()).flip();
-        return buffer.order(ByteOrder.LITTLE_ENDIAN).getShort();
+        return Short.reverseBytes(dataIn.readShort());
     }
 
     @Override
@@ -45,16 +40,12 @@ public class LEDataInputStream extends InputStream implements DataInput {
 
     @Override
     public int readInt() throws IOException {
-        buffer.clear();
-        buffer.order(ByteOrder.BIG_ENDIAN).putInt(dataIn.readInt()).flip();
-        return buffer.order(ByteOrder.LITTLE_ENDIAN).getInt();
+        return Integer.reverseBytes(dataIn.readInt());
     }
 
     @Override
     public long readLong() throws IOException {
-        buffer.clear();
-        buffer.order(ByteOrder.BIG_ENDIAN).putLong(dataIn.readLong()).flip();
-        return buffer.order(ByteOrder.LITTLE_ENDIAN).getLong();
+        return Long.reverseBytes(dataIn.readLong());
     }
 
     @Override

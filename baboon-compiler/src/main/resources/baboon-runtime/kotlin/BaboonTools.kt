@@ -185,8 +185,6 @@ object BaboonBinTools {
 
 class LEDataInputStream(stream: InputStream) : InputStream(), DataInput {
     private val dataIn = DataInputStream(stream)
-    private val buffer = ByteBuffer.allocate(8)
-    private val order: ByteOrder = ByteOrder.LITTLE_ENDIAN
 
     override fun read(b: ByteArray): Int = dataIn.read(b)
     override fun read(b: ByteArray, off: Int, len: Int): Int = dataIn.read(b, off, len)
@@ -219,23 +217,11 @@ class LEDataInputStream(stream: InputStream) : InputStream(), DataInput {
         return java.lang.Float.intBitsToFloat(tmp)
     }
 
-    override fun readInt(): Int {
-        buffer.clear()
-        buffer.order(ByteOrder.BIG_ENDIAN).putInt(dataIn.readInt()).flip()
-        return buffer.order(order).getInt()
-    }
+    override fun readInt(): Int = java.lang.Integer.reverseBytes(dataIn.readInt())
 
-    override fun readLong(): Long {
-        buffer.clear()
-        buffer.order(ByteOrder.BIG_ENDIAN).putLong(dataIn.readLong()).flip()
-        return buffer.order(order).getLong()
-    }
+    override fun readLong(): Long = java.lang.Long.reverseBytes(dataIn.readLong())
 
-    override fun readShort(): Short {
-        buffer.clear()
-        buffer.order(ByteOrder.BIG_ENDIAN).putShort(dataIn.readShort()).flip()
-        return buffer.order(order).getShort()
-    }
+    override fun readShort(): Short = java.lang.Short.reverseBytes(dataIn.readShort())
 
     override fun readUnsignedByte(): Int = dataIn.readByte().toInt() and 0xFF
     override fun readUnsignedShort(): Int = readShort().toInt() and 0xFFFF
