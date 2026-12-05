@@ -1223,6 +1223,7 @@ rm -rf "$TEST_DIR/cs-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' \
   ./test/cs-stub/ "$TEST_DIR/cs-stub/"
+rsync -a ./test/cs-stub-wiring-common/ "$TEST_DIR/cs-stub/"
 rsync -a ./test/cs-stub-either-overlay/ "$TEST_DIR/cs-stub/"
 
 $BABOON_BIN \
@@ -1274,6 +1275,7 @@ rm -rf "$TEST_DIR/cs-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' \
   ./test/cs-stub/ "$TEST_DIR/cs-stub/"
+rsync -a ./test/cs-stub-wiring-common/ "$TEST_DIR/cs-stub/"
 rsync -a ./test/cs-stub-result-overlay/ "$TEST_DIR/cs-stub/"
 
 $BABOON_BIN \
@@ -1325,6 +1327,7 @@ rm -rf "$TEST_DIR/cs-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' \
   ./test/cs-stub/ "$TEST_DIR/cs-stub/"
+rsync -a ./test/cs-stub-wiring-common/ "$TEST_DIR/cs-stub/"
 rsync -a ./test/cs-stub-outcome-overlay/ "$TEST_DIR/cs-stub/"
 
 $BABOON_BIN \

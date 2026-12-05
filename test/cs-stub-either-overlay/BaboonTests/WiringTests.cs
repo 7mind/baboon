@@ -66,202 +66,45 @@ namespace ConversionsTest
     }
 
     [TestFixture]
-    public class EitherWiringTests
+    public class EitherWiringTests : WiringTestsBase<
+        Either<BaboonWiringError, string>,
+        Either<BaboonWiringError, string>.Right,
+        Either<BaboonWiringError, string>.Left,
+        Either<BaboonWiringError, byte[]>,
+        Either<BaboonWiringError, byte[]>.Right,
+        Either<BaboonWiringError, byte[]>.Left>
     {
-        private readonly BaboonCodecContext _ctx = BaboonCodecContext.Default;
         private readonly Testpkg.Pkg0.BaboonServiceRtDefault _rt =
             Testpkg.Pkg0.BaboonServiceRtDefault.Instance;
 
-        // ==================== I1 JSON Tests ====================
-
-        [Test]
-        public void I1_InvokeJson_testCall_Success()
+        private static Testpkg.Pkg0.II1 NewI1(I1Kind kind) => kind switch
         {
-            var impl = new MockI1Either();
-            var method = new BaboonMethodId("I1", "testCall");
-            var inputJson = Testpkg.Pkg0.I1.TestCall.In_JsonCodec.Instance
-                .Encode(_ctx, new Testpkg.Pkg0.I1.TestCall.In())
-                .ToString(Newtonsoft.Json.Formatting.None);
+            I1Kind.Mock => new MockI1Either(),
+            I1Kind.Failing => new FailingI1Either(),
+            I1Kind.Throwing => new ThrowingI1Either(),
+            _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        };
 
-            var result = Testpkg.Pkg0.I1Wiring.InvokeJson(method, inputJson, impl, _rt, _ctx);
+        protected override Either<BaboonWiringError, string> InvokeI1Json(
+            I1Kind kind, BaboonMethodId method, string input) =>
+            Testpkg.Pkg0.I1Wiring.InvokeJson(method, input, NewI1(kind), _rt, Ctx);
 
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, string>.Right>());
-            var right = (Either<BaboonWiringError, string>.Right)result;
-            var outputToken = JToken.Parse(right.Value);
-            var decoded = Testpkg.Pkg0.I1.TestCall.Out_JsonCodec.Instance.Decode(_ctx, outputToken);
-            Assert.That(decoded.I00, Is.EqualTo(42));
-        }
+        protected override Either<BaboonWiringError, byte[]> InvokeI1Ueba(
+            I1Kind kind, BaboonMethodId method, byte[] input) =>
+            Testpkg.Pkg0.I1Wiring.InvokeUeba(method, input, NewI1(kind), _rt, Ctx);
 
-        [Test]
-        public void I1_InvokeJson_testCall2_Success()
-        {
-            var impl = new MockI1Either();
-            var method = new BaboonMethodId("I1", "testCall2");
-            var inputJson = Testpkg.Pkg0.T7_Empty_JsonCodec.Instance
-                .Encode(_ctx, new Testpkg.Pkg0.T7_Empty())
-                .ToString(Newtonsoft.Json.Formatting.None);
+        protected override Either<BaboonWiringError, string> InvokeI2Json(
+            BaboonMethodId method, string input) =>
+            Testpkg.Pkg0.I2Wiring.InvokeJson(method, input, new MockI2Either(), _rt, Ctx);
 
-            var result = Testpkg.Pkg0.I1Wiring.InvokeJson(method, inputJson, impl, _rt, _ctx);
+        protected override Either<BaboonWiringError, byte[]> InvokeI2Ueba(
+            BaboonMethodId method, byte[] input) =>
+            Testpkg.Pkg0.I2Wiring.InvokeUeba(method, input, new MockI2Either(), _rt, Ctx);
 
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, string>.Right>());
-        }
-
-        [Test]
-        public void I1_InvokeJson_DomainError()
-        {
-            var impl = new FailingI1Either();
-            var method = new BaboonMethodId("I1", "testCall");
-            var inputJson = Testpkg.Pkg0.I1.TestCall.In_JsonCodec.Instance
-                .Encode(_ctx, new Testpkg.Pkg0.I1.TestCall.In())
-                .ToString(Newtonsoft.Json.Formatting.None);
-
-            var result = Testpkg.Pkg0.I1Wiring.InvokeJson(method, inputJson, impl, _rt, _ctx);
-
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, string>.Left>());
-            var left = (Either<BaboonWiringError, string>.Left)result;
-            Assert.That(left.Value, Is.InstanceOf<BaboonWiringError.CallFailed>());
-        }
-
-        [Test]
-        public void I1_InvokeJson_NoMatchingMethod()
-        {
-            var impl = new MockI1Either();
-            var method = new BaboonMethodId("I1", "nonexistent");
-
-            var result = Testpkg.Pkg0.I1Wiring.InvokeJson(method, "{}", impl, _rt, _ctx);
-
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, string>.Left>());
-            var left = (Either<BaboonWiringError, string>.Left)result;
-            Assert.That(left.Value, Is.InstanceOf<BaboonWiringError.NoMatchingMethod>());
-        }
-
-        [Test]
-        public void I1_InvokeJson_DecoderFailure()
-        {
-            var impl = new MockI1Either();
-            var method = new BaboonMethodId("I1", "testCall");
-
-            var result = Testpkg.Pkg0.I1Wiring.InvokeJson(method, "not valid json!!", impl, _rt, _ctx);
-
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, string>.Left>());
-            var left = (Either<BaboonWiringError, string>.Left)result;
-            Assert.That(left.Value, Is.InstanceOf<BaboonWiringError.DecoderFailed>());
-        }
-
-        [Test]
-        public void I1_InvokeJson_ServiceThrows()
-        {
-            var impl = new ThrowingI1Either();
-            var method = new BaboonMethodId("I1", "testCall");
-            var inputJson = Testpkg.Pkg0.I1.TestCall.In_JsonCodec.Instance
-                .Encode(_ctx, new Testpkg.Pkg0.I1.TestCall.In())
-                .ToString(Newtonsoft.Json.Formatting.None);
-
-            var result = Testpkg.Pkg0.I1Wiring.InvokeJson(method, inputJson, impl, _rt, _ctx);
-
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, string>.Left>());
-            var left = (Either<BaboonWiringError, string>.Left)result;
-            Assert.That(left.Value, Is.InstanceOf<BaboonWiringError.CallFailed>());
-        }
-
-        // ==================== I1 UEBA Tests ====================
-
-        [Test]
-        public void I1_InvokeUeba_testCall_Success()
-        {
-            var impl = new MockI1Either();
-            var method = new BaboonMethodId("I1", "testCall");
-            using var inputMs = new MemoryStream();
-            using var inputWriter = new BinaryWriter(inputMs);
-            Testpkg.Pkg0.I1.TestCall.In_UEBACodec.Instance.Encode(
-                _ctx, inputWriter, new Testpkg.Pkg0.I1.TestCall.In());
-            inputWriter.Flush();
-            var inputBytes = inputMs.ToArray();
-
-            var result = Testpkg.Pkg0.I1Wiring.InvokeUeba(method, inputBytes, impl, _rt, _ctx);
-
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, byte[]>.Right>());
-            var right = (Either<BaboonWiringError, byte[]>.Right)result;
-            using var outputMs = new MemoryStream(right.Value);
-            using var outputReader = new BinaryReader(outputMs);
-            var decoded = Testpkg.Pkg0.I1.TestCall.Out_UEBACodec.Instance.Decode(_ctx, outputReader);
-            Assert.That(decoded.I00, Is.EqualTo(42));
-        }
-
-        [Test]
-        public void I1_InvokeUeba_NoMatchingMethod()
-        {
-            var impl = new MockI1Either();
-            var method = new BaboonMethodId("I1", "nonexistent");
-
-            var result = Testpkg.Pkg0.I1Wiring.InvokeUeba(
-                method, Array.Empty<byte>(), impl, _rt, _ctx);
-
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, byte[]>.Left>());
-            var left = (Either<BaboonWiringError, byte[]>.Left)result;
-            Assert.That(left.Value, Is.InstanceOf<BaboonWiringError.NoMatchingMethod>());
-        }
-
-        [Test]
-        public void I1_InvokeUeba_ServiceThrows()
-        {
-            var impl = new ThrowingI1Either();
-            var method = new BaboonMethodId("I1", "testCall");
-            using var inputMs = new MemoryStream();
-            using var inputWriter = new BinaryWriter(inputMs);
-            Testpkg.Pkg0.I1.TestCall.In_UEBACodec.Instance.Encode(
-                _ctx, inputWriter, new Testpkg.Pkg0.I1.TestCall.In());
-            inputWriter.Flush();
-            var inputBytes = inputMs.ToArray();
-
-            var result = Testpkg.Pkg0.I1Wiring.InvokeUeba(method, inputBytes, impl, _rt, _ctx);
-
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, byte[]>.Left>());
-            var left = (Either<BaboonWiringError, byte[]>.Left)result;
-            Assert.That(left.Value, Is.InstanceOf<BaboonWiringError.CallFailed>());
-        }
-
-        // ==================== I2 Tests (no err type) ====================
-
-        [Test]
-        public void I2_InvokeJson_noErrCall_Success()
-        {
-            var impl = new MockI2Either();
-            var method = new BaboonMethodId("I2", "noErrCall");
-            var inputJson = Testpkg.Pkg0.I2.NoErrCall.In_JsonCodec.Instance
-                .Encode(_ctx, new Testpkg.Pkg0.I2.NoErrCall.In(123))
-                .ToString(Newtonsoft.Json.Formatting.None);
-
-            var result = Testpkg.Pkg0.I2Wiring.InvokeJson(method, inputJson, impl, _rt, _ctx);
-
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, string>.Right>());
-            var right = (Either<BaboonWiringError, string>.Right)result;
-            var outputToken = JToken.Parse(right.Value);
-            var decoded = Testpkg.Pkg0.I2.NoErrCall.Out_JsonCodec.Instance.Decode(_ctx, outputToken);
-            Assert.That(decoded.Result, Is.EqualTo("result_123"));
-        }
-
-        [Test]
-        public void I2_InvokeUeba_noErrCall_Success()
-        {
-            var impl = new MockI2Either();
-            var method = new BaboonMethodId("I2", "noErrCall");
-            using var inputMs = new MemoryStream();
-            using var inputWriter = new BinaryWriter(inputMs);
-            Testpkg.Pkg0.I2.NoErrCall.In_UEBACodec.Instance.Encode(
-                _ctx, inputWriter, new Testpkg.Pkg0.I2.NoErrCall.In(456));
-            inputWriter.Flush();
-            var inputBytes = inputMs.ToArray();
-
-            var result = Testpkg.Pkg0.I2Wiring.InvokeUeba(method, inputBytes, impl, _rt, _ctx);
-
-            Assert.That(result, Is.InstanceOf<Either<BaboonWiringError, byte[]>.Right>());
-            var right = (Either<BaboonWiringError, byte[]>.Right)result;
-            using var outputMs = new MemoryStream(right.Value);
-            using var outputReader = new BinaryReader(outputMs);
-            var decoded = Testpkg.Pkg0.I2.NoErrCall.Out_UEBACodec.Instance.Decode(_ctx, outputReader);
-            Assert.That(decoded.Result, Is.EqualTo("result_456"));
-        }
+        protected override string JsonValue(Either<BaboonWiringError, string>.Right ok) => ok.Value;
+        protected override object JsonError(Either<BaboonWiringError, string>.Left err) => err.Value;
+        protected override byte[] UebaValue(Either<BaboonWiringError, byte[]>.Right ok) => ok.Value;
+        protected override object UebaError(Either<BaboonWiringError, byte[]>.Left err) => err.Value;
     }
 
     // ==================== Cross-domain Muxer ====================
