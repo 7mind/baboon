@@ -703,6 +703,74 @@ class BaboonTimeFormats {
   }
 }
 
+// --- JSON integers ---
+
+/// A JSON integer outside the range of its type is a decode failure: it is neither kept nor
+/// narrowed (docs/json-codecs.md, "Integer ranges"). `u64` is carried in a signed 64-bit `int`.
+class BaboonJsonDecode {
+  static const int _i08Min = -(1 << 7);
+  static const int _i08Max = (1 << 7) - 1;
+  static const int _i16Min = -(1 << 15);
+  static const int _i16Max = (1 << 15) - 1;
+  static const int _i32Min = -(1 << 31);
+  static const int _i32Max = (1 << 31) - 1;
+  static const int _u08Max = (1 << 8) - 1;
+  static const int _u16Max = (1 << 16) - 1;
+  static const int _u32Max = (1 << 32) - 1;
+  static const double _twoPow63 = 9223372036854775808.0;
+  static final BigInt _u64Max = (BigInt.one << 64) - BigInt.one;
+
+  static int i08(dynamic wire) => _inRange(_integer(wire, 'i08'), _i08Min, _i08Max, 'i08');
+  static int i16(dynamic wire) => _inRange(_integer(wire, 'i16'), _i16Min, _i16Max, 'i16');
+  static int i32(dynamic wire) => _inRange(_integer(wire, 'i32'), _i32Min, _i32Max, 'i32');
+  static int u08(dynamic wire) => _inRange(_integer(wire, 'u08'), 0, _u08Max, 'u08');
+  static int u16(dynamic wire) => _inRange(_integer(wire, 'u16'), 0, _u16Max, 'u16');
+  static int u32(dynamic wire) => _inRange(_integer(wire, 'u32'), 0, _u32Max, 'u32');
+
+  /// `i64` wire form: a decimal string (canonical) or a JSON number (legacy).
+  static int i64(dynamic wire) => wire is String ? int.parse(wire) : _integer(wire, 'i64');
+
+  /// `u64` wire form: a decimal string (canonical) or a JSON number (legacy). A writer with a
+  /// signed carrier used to produce `u64` as a signed JSON number, so a negative number is that
+  /// legacy form (docs/json-codecs.md, "64-bit integers").
+  static int u64(dynamic wire) => wire is String ? keyU64(wire) : _integer(wire, 'u64');
+
+  static int keyI08(String key) => _inRange(int.parse(key), _i08Min, _i08Max, 'i08');
+  static int keyI16(String key) => _inRange(int.parse(key), _i16Min, _i16Max, 'i16');
+  static int keyI32(String key) => _inRange(int.parse(key), _i32Min, _i32Max, 'i32');
+  static int keyU08(String key) => _inRange(int.parse(key), 0, _u08Max, 'u08');
+  static int keyU16(String key) => _inRange(int.parse(key), 0, _u16Max, 'u16');
+  static int keyU32(String key) => _inRange(int.parse(key), 0, _u32Max, 'u32');
+
+  static int keyU64(String key) {
+    final value = BigInt.parse(key);
+    if (value.isNegative || value > _u64Max) {
+      throw BaboonDecoderFailure('u64 out of range: $key');
+    }
+    return value.toSigned(64).toInt();
+  }
+
+  // `jsonDecode` yields an `int`, which is exact, for an integer literal that fits 64 bits, and a
+  // `double` for a fraction, an exponent or a longer literal. A double is truncated as before; one
+  // beyond 64 bits has already lost its digits and `toInt()` would clamp it. -2^63 is where a
+  // literal just below the range lands, so that double is not read either.
+  static int _integer(dynamic wire, String tpe) {
+    final n = wire as num;
+    if (n is int) return n;
+    if (!(n > -_twoPow63 && n < _twoPow63)) {
+      throw BaboonDecoderFailure('$tpe out of range: the JSON number $n is beyond the 64-bit integers that are read exactly');
+    }
+    return n.toInt();
+  }
+
+  static int _inRange(int value, int min, int max, String tpe) {
+    if (value < min || value > max) {
+      throw BaboonDecoderFailure('$tpe out of range: $value');
+    }
+    return value;
+  }
+}
+
 // --- Byte String Tools ---
 
 class BaboonByteStringTools {

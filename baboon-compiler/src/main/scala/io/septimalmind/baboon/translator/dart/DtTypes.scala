@@ -72,6 +72,7 @@ object DtTypes {
   val baboonBinWriter: DtType       = DtType(baboonRuntimePkg, "BaboonBinWriter")
   val baboonBinReader: DtType       = DtType(baboonRuntimePkg, "BaboonBinReader")
   val baboonByteStringTools: DtType = DtType(baboonRuntimePkg, "BaboonByteStringTools")
+  val baboonJsonDecode: DtType      = DtType(baboonRuntimePkg, "BaboonJsonDecode")
   val baboonBytesKeyedMap: DtType   = DtType(baboonRuntimePkg, "baboonBytesKeyedMap")
   val baboonBytesSet: DtType        = DtType(baboonRuntimePkg, "baboonBytesSet")
   val baboonDecimal: DtType         = DtType(baboonRuntimePkg, "BaboonDecimal")

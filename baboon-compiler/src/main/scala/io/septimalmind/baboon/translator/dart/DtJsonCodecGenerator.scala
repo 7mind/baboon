@@ -357,18 +357,23 @@ class DtJsonCodecGenerator(
       tpe match {
         case TypeRef.Scalar(id) =>
           id match {
-            case TypeId.Builtins.bit                                                                   => q"$ref == 'true'"
-            case TypeId.Builtins.i08 | TypeId.Builtins.i16 | TypeId.Builtins.i32 | TypeId.Builtins.i64 => q"int.parse($ref)"
-            case TypeId.Builtins.u08 | TypeId.Builtins.u16 | TypeId.Builtins.u32                       => q"int.parse($ref)"
-            case TypeId.Builtins.u64                                                                   => q"BigInt.parse($ref).toSigned(64).toInt()"
-            case TypeId.Builtins.f32                                                                   => q"double.parse($ref)"
-            case TypeId.Builtins.f64                                                                   => q"double.parse($ref)"
-            case TypeId.Builtins.f128                                                                  => q"$baboonDecimal($ref)"
-            case TypeId.Builtins.str                                                                   => q"$ref"
-            case TypeId.Builtins.uid                                                                   => q"$ref"
-            case TypeId.Builtins.bytes                                                                 => q"$baboonByteStringTools.fromHexString($ref)"
-            case TypeId.Builtins.tsu                                                                   => q"$baboonTimeFormats.parseUtc($ref)"
-            case TypeId.Builtins.tso                                                                   => q"$baboonTimeFormats.parseOffset($ref)"
+            case TypeId.Builtins.bit   => q"$ref == 'true'"
+            case TypeId.Builtins.i08   => q"$baboonJsonDecode.keyI08($ref)"
+            case TypeId.Builtins.i16   => q"$baboonJsonDecode.keyI16($ref)"
+            case TypeId.Builtins.i32   => q"$baboonJsonDecode.keyI32($ref)"
+            case TypeId.Builtins.i64   => q"int.parse($ref)"
+            case TypeId.Builtins.u08   => q"$baboonJsonDecode.keyU08($ref)"
+            case TypeId.Builtins.u16   => q"$baboonJsonDecode.keyU16($ref)"
+            case TypeId.Builtins.u32   => q"$baboonJsonDecode.keyU32($ref)"
+            case TypeId.Builtins.u64   => q"$baboonJsonDecode.keyU64($ref)"
+            case TypeId.Builtins.f32   => q"double.parse($ref)"
+            case TypeId.Builtins.f64   => q"double.parse($ref)"
+            case TypeId.Builtins.f128  => q"$baboonDecimal($ref)"
+            case TypeId.Builtins.str   => q"$ref"
+            case TypeId.Builtins.uid   => q"$ref"
+            case TypeId.Builtins.bytes => q"$baboonByteStringTools.fromHexString($ref)"
+            case TypeId.Builtins.tsu   => q"$baboonTimeFormats.parseUtc($ref)"
+            case TypeId.Builtins.tso   => q"$baboonTimeFormats.parseOffset($ref)"
             case u: TypeId.User =>
               domain.defs.meta.nodes(u) match {
                 case ud: DomainMember.User =>
