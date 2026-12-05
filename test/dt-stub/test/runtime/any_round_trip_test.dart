@@ -16,6 +16,7 @@ import 'package:baboon_runtime/baboon_codecs_facade.dart';
 import 'package:baboon_runtime/baboon_runtime.dart';
 import 'package:test/test.dart';
 
+import '../../lib/my/ok/domain_my_ok_facade.dart';
 import '../../lib/my/ok/holder.dart';
 import '../../lib/my/ok/inner.dart';
 
@@ -38,115 +39,9 @@ AnyMeta metaD3() => AnyMeta(0x00, null, null, null);
 
 const Inner SAMPLE_INNER = Inner(x: 42);
 
-// Generated Dart codecs use the runtime's expected `(ctx, writer, value)` ordering for UEBA
-// encode (unlike TS) — no argument-order shim is needed. The base classes
-// `BaboonJsonCodec`/`BaboonBinCodec` `implements BaboonCodecData` and codegen now emits
-// instance getters delegating to the data class statics, so the registry's lazy factory cast
-// works directly on the generated `*_JsonCodec.instance`/`*_UebaCodec.instance` singletons.
-// These adapters remain to wire the abstract `BaboonGenerated`-typed registry interface to the
-// concrete typed codec; mirrors the `_StubBinCodec`/`_StubJsonCodec` pattern used in
-// `any_meta_codec_test.dart`.
-
-class _InnerBinAdapter extends BaboonBinCodecBase<BaboonGenerated> implements BaboonCodecData {
-  @override
-  String get baboonDomainVersion => Inner.baboonDomainVersionConst;
-  @override
-  String get baboonDomainIdentifier => Inner.baboonDomainIdentifierConst;
-  @override
-  String get baboonTypeIdentifier => Inner.baboonTypeIdentifierConst;
-  @override
-  void encode(BaboonCodecContext ctx, BaboonBinWriter writer, BaboonGenerated value) =>
-      Inner_UebaCodec.instance.encode(ctx, writer, value as Inner);
-  @override
-  BaboonGenerated decode(BaboonCodecContext ctx, BaboonBinReader reader) =>
-      Inner_UebaCodec.instance.decode(ctx, reader);
-}
-
-class _HolderBinAdapter extends BaboonBinCodecBase<BaboonGenerated> implements BaboonCodecData {
-  @override
-  String get baboonDomainVersion => Holder.baboonDomainVersionConst;
-  @override
-  String get baboonDomainIdentifier => Holder.baboonDomainIdentifierConst;
-  @override
-  String get baboonTypeIdentifier => Holder.baboonTypeIdentifierConst;
-  @override
-  void encode(BaboonCodecContext ctx, BaboonBinWriter writer, BaboonGenerated value) =>
-      Holder_UebaCodec.instance.encode(ctx, writer, value as Holder);
-  @override
-  BaboonGenerated decode(BaboonCodecContext ctx, BaboonBinReader reader) =>
-      Holder_UebaCodec.instance.decode(ctx, reader);
-}
-
-class _InnerJsonAdapter extends BaboonJsonCodecBase<BaboonGenerated> implements BaboonCodecData {
-  @override
-  String get baboonDomainVersion => Inner.baboonDomainVersionConst;
-  @override
-  String get baboonDomainIdentifier => Inner.baboonDomainIdentifierConst;
-  @override
-  String get baboonTypeIdentifier => Inner.baboonTypeIdentifierConst;
-  @override
-  Object? encode(BaboonCodecContext ctx, BaboonGenerated value) =>
-      Inner_JsonCodec.instance.encode(ctx, value as Inner);
-  @override
-  BaboonGenerated decode(BaboonCodecContext ctx, dynamic wire) =>
-      Inner_JsonCodec.instance.decode(ctx, wire);
-}
-
-class _HolderJsonAdapter extends BaboonJsonCodecBase<BaboonGenerated> implements BaboonCodecData {
-  @override
-  String get baboonDomainVersion => Holder.baboonDomainVersionConst;
-  @override
-  String get baboonDomainIdentifier => Holder.baboonDomainIdentifierConst;
-  @override
-  String get baboonTypeIdentifier => Holder.baboonTypeIdentifierConst;
-  @override
-  Object? encode(BaboonCodecContext ctx, BaboonGenerated value) =>
-      Holder_JsonCodec.instance.encode(ctx, value as Holder);
-  @override
-  BaboonGenerated decode(BaboonCodecContext ctx, dynamic wire) =>
-      Holder_JsonCodec.instance.decode(ctx, wire);
-}
-
-class _MyOkUebaCodecs extends AbstractBaboonUebaCodecs {
-  _MyOkUebaCodecs() {
-    register(Inner.baboonTypeIdentifierConst, () => _InnerBinAdapter());
-    register(Holder.baboonTypeIdentifierConst, () => _HolderBinAdapter());
-  }
-}
-
-class _MyOkJsonCodecs extends AbstractBaboonJsonCodecs {
-  _MyOkJsonCodecs() {
-    register(Inner.baboonTypeIdentifierConst, () => _InnerJsonAdapter());
-    register(Holder.baboonTypeIdentifierConst, () => _HolderJsonAdapter());
-  }
-}
-
-class _MyOkConversions extends AbstractBaboonConversions {
-  @override
-  List<String> get versionsFrom => [];
-  @override
-  String get versionTo => VERSION_STR;
-}
-
-class _MyOkMeta extends BaboonMeta {
-  @override
-  List<String> sameInVersions(String typeId) => [VERSION_STR];
-}
-
-// Fresh per-test facade: registers Holder/Inner codecs from the my.ok domain so the
+// Fresh per-test facade: the generated my.ok facade registers the Holder/Inner codecs so the
 // cross-format helpers and decodeAny can resolve `(domain, version, typeid)` triples.
-BaboonCodecsFacade _freshFacade() {
-  final facade = BaboonCodecsFacade();
-  final dv = BaboonDomainVersion(DOMAIN_ID, VERSION_STR);
-  facade.register(
-    dv,
-    codecsJson: () => _MyOkJsonCodecs(),
-    codecsBin: () => _MyOkUebaCodecs(),
-    conversions: () => _MyOkConversions(),
-    meta: () => _MyOkMeta(),
-  );
-  return facade;
-}
+BaboonCodecsFacade _freshFacade() => DomainMyOkFacade();
 
 // Encode an Inner via the generated UEBA codec — used when constructing AnyOpaqueUeba payloads
 // so cross-convert tests have a real Inner to deserialize.
