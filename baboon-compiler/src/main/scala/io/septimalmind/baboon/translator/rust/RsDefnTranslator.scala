@@ -330,16 +330,6 @@ object RsDefnTranslator {
     //   - free function `pub fn parse_repr(s: &str) -> Result<Self, String>`
     //     (NOT `impl FromStr` — Q-FU-4 keeps `.parse()` undiscoverable)
     //   - `Result<T, String>` (not `Either`)
-    private def signedTypeName(tpe: TypeRef): String = {
-      tpe match {
-        case TypeRef.Scalar(TypeId.Builtins.i08) => "i08"
-        case TypeRef.Scalar(TypeId.Builtins.i16) => "i16"
-        case TypeRef.Scalar(TypeId.Builtins.i32) => "i32"
-        case TypeRef.Scalar(TypeId.Builtins.i64) => "i64"
-        case other                               => throw new IllegalStateException(s"signedTypeName on non-signed-int: $other")
-      }
-    }
-
     private def signedRangeCheck(tpe: TypeRef, varName: String): String = {
       tpe match {
         case TypeRef.Scalar(TypeId.Builtins.i08) => s"$varName >= -128i64 && $varName <= 127i64"
@@ -357,15 +347,6 @@ object RsDefnTranslator {
         case TypeRef.Scalar(TypeId.Builtins.i32) => "as i32"
         case TypeRef.Scalar(TypeId.Builtins.i64) => "as i64"
         case other                               => throw new IllegalStateException(s"signedNarrowFn on non-signed-int: $other")
-      }
-    }
-
-    private def unsignedSmallTypeName(tpe: TypeRef): String = {
-      tpe match {
-        case TypeRef.Scalar(TypeId.Builtins.u08) => "u08"
-        case TypeRef.Scalar(TypeId.Builtins.u16) => "u16"
-        case TypeRef.Scalar(TypeId.Builtins.u32) => "u32"
-        case other                               => throw new IllegalStateException(s"unsignedSmallTypeName on non-u08/u16/u32: $other")
       }
     }
 
@@ -461,7 +442,7 @@ object RsDefnTranslator {
               q"""let $rawVar = cursor.read_until_structural();
                  |let $valVar: $tpe = crate::baboon_identifier_repr::parse_bit(&$rawVar)?;""".stripMargin
             case IdentifierFieldKind.SignedInt | IdentifierFieldKind.SignedLong =>
-              val typeName   = signedTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val rangeCheck = signedRangeCheck(f.tpe, "v")
               val narrow     = signedNarrowFn(f.tpe)
               // i64 covers the full Long range — rangeCheck returns "true" — so
@@ -482,7 +463,7 @@ object RsDefnTranslator {
                  |$rangeBlock
                  |let $valVar: $tpe = v $narrow;""".stripMargin
             case IdentifierFieldKind.UnsignedSmallInt =>
-              val typeName   = unsignedSmallTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val rangeCheck = unsignedSmallRangeCheck(f.tpe, "v")
               val narrow     = unsignedSmallNarrowFn(f.tpe)
               q"""let $rawVar = cursor.read_until_structural();

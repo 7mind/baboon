@@ -618,16 +618,6 @@ object KtDefnTranslator {
       }
     }
 
-    private def signedTypeName(tpe: TypeRef): String = {
-      tpe match {
-        case TypeRef.Scalar(TypeId.Builtins.i08) => "i08"
-        case TypeRef.Scalar(TypeId.Builtins.i16) => "i16"
-        case TypeRef.Scalar(TypeId.Builtins.i32) => "i32"
-        case TypeRef.Scalar(TypeId.Builtins.i64) => "i64"
-        case other                               => throw new IllegalStateException(s"signedTypeName on non-signed-int: $other")
-      }
-    }
-
     private def signedNarrow(tpe: TypeRef): String = {
       tpe match {
         case TypeRef.Scalar(TypeId.Builtins.i08) => "toByte()"
@@ -653,15 +643,6 @@ object KtDefnTranslator {
         case TypeRef.Scalar(TypeId.Builtins.u16) => "v >= 0L && v <= 65535L"
         case TypeRef.Scalar(TypeId.Builtins.u32) => "v >= 0L && v <= 4294967295L"
         case other                               => throw new IllegalStateException(s"unsignedSmallRangeCheck on non-u08/u16/u32: $other")
-      }
-    }
-
-    private def unsignedSmallTypeName(tpe: TypeRef): String = {
-      tpe match {
-        case TypeRef.Scalar(TypeId.Builtins.u08) => "u08"
-        case TypeRef.Scalar(TypeId.Builtins.u16) => "u16"
-        case TypeRef.Scalar(TypeId.Builtins.u32) => "u32"
-        case other                               => throw new IllegalStateException(s"unsignedSmallTypeName on non-u08/u16/u32: $other")
       }
     }
 
@@ -704,7 +685,7 @@ object KtDefnTranslator {
                  |val $valVar: $tpe = ($rNb as $baboonEither.Right).value""".stripMargin
             case IdentifierFieldKind.SignedInt | IdentifierFieldKind.SignedLong =>
               val rangeCheck = signedRangeCheck(f.tpe)
-              val typeName   = signedTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val narrow     = signedNarrow(f.tpe)
               // i64 covers the full Long range — signedRangeCheck returns "true" — so
               // no range-check block is needed (mirrors CSDefnTranslator PR-57a-D01 fix).
@@ -730,7 +711,7 @@ object KtDefnTranslator {
               // the placeholder `v` with the field-scoped name to avoid collisions when
               // multiple u-small fields appear in the same id.
               val rangeCheck = unsignedSmallRangeCheck(f.tpe).replace("v ", s"$vL ")
-              val typeName   = unsignedSmallTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val narrow     = unsignedSmallNarrow(f.tpe)
               // Reject leading sign (spec §5.4 D06) before delegating to toULongOrNull
               // (which silently accepts `+`).

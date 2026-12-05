@@ -615,7 +615,7 @@ object ScDefnTranslator {
             case IdentifierFieldKind.SignedInt | IdentifierFieldKind.SignedLong =>
               val tpeRef     = domainTypes.asScRef(f.tpe)
               val rangeCheck = signedRangeCheck(f.tpe)
-              val typeName   = signedTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               q"""val ${fieldName}_raw = cursor.readUntilStructural()
                  |val ${fieldName}_v: $tpeRef = {
                  |  // Spec §5.4: signed integers must not carry a leading '+'.
@@ -635,7 +635,7 @@ object ScDefnTranslator {
             case IdentifierFieldKind.UnsignedSmallInt =>
               val tpeRef     = domainTypes.asScRef(f.tpe)
               val rangeCheck = unsignedSmallRangeCheck(f.tpe)
-              val typeName   = unsignedSmallTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               q"""val ${fieldName}_raw = cursor.readUntilStructural()
                  |val ${fieldName}_v: $tpeRef = scala.util.Try(java.lang.Long.parseUnsignedLong(${fieldName}_raw)).toOption match {
                  |  case Some(v) =>
@@ -788,16 +788,6 @@ object ScDefnTranslator {
       }
     }
 
-    private def signedTypeName(tpe: TypeRef): String = {
-      tpe match {
-        case TypeRef.Scalar(TypeId.Builtins.i08) => "i08"
-        case TypeRef.Scalar(TypeId.Builtins.i16) => "i16"
-        case TypeRef.Scalar(TypeId.Builtins.i32) => "i32"
-        case TypeRef.Scalar(TypeId.Builtins.i64) => "i64"
-        case other                               => throw new IllegalStateException(s"signedTypeName on non-signed-int: $other")
-      }
-    }
-
     private def unsignedSmallNarrow(tpe: TypeRef): TextTree[ScValue] = {
       tpe match {
         case TypeRef.Scalar(TypeId.Builtins.u08) => q"toByte"
@@ -818,15 +808,6 @@ object ScDefnTranslator {
         case TypeRef.Scalar(TypeId.Builtins.u16) => q"v >= 0L && v <= 65535L"
         case TypeRef.Scalar(TypeId.Builtins.u32) => q"v >= 0L && v <= 4294967295L"
         case other                               => throw new IllegalStateException(s"unsignedSmallRangeCheck on non-u08/u16/u32: $other")
-      }
-    }
-
-    private def unsignedSmallTypeName(tpe: TypeRef): String = {
-      tpe match {
-        case TypeRef.Scalar(TypeId.Builtins.u08) => "u08"
-        case TypeRef.Scalar(TypeId.Builtins.u16) => "u16"
-        case TypeRef.Scalar(TypeId.Builtins.u32) => "u32"
-        case other                               => throw new IllegalStateException(s"unsignedSmallTypeName on non-u08/u16/u32: $other")
       }
     }
 
