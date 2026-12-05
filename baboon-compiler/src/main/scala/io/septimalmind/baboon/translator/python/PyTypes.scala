@@ -112,14 +112,22 @@ object PyTypes {
 
   // builtins
   val pyInt          = PyType(pyBuiltins, "int")
-  // `Annotated[int, PlainSerializer(str, ..., when_used="json")]` — see the aliases in
-  // baboon_runtime_shared.py and docs/json-codecs.md, "64-bit integers".
+  // `Annotated[int, Field(ge=..., le=...)]` — an `int` bounded by the range of the type; see the
+  // aliases in baboon_runtime_shared.py and docs/json-codecs.md, "Integer ranges".
+  val pyI08          = PyType(pyBaboonSharedRuntimeModule, "BaboonI08")
+  val pyI16          = PyType(pyBaboonSharedRuntimeModule, "BaboonI16")
+  val pyI32          = PyType(pyBaboonSharedRuntimeModule, "BaboonI32")
+  val pyU08          = PyType(pyBaboonSharedRuntimeModule, "BaboonU08")
+  val pyU16          = PyType(pyBaboonSharedRuntimeModule, "BaboonU16")
+  val pyU32          = PyType(pyBaboonSharedRuntimeModule, "BaboonU32")
+  // The same with `PlainSerializer(str, ..., when_used="json")` — docs/json-codecs.md, "64-bit integers".
   val pyI64          = PyType(pyBaboonSharedRuntimeModule, "BaboonI64")
   val pyU64          = PyType(pyBaboonSharedRuntimeModule, "BaboonU64")
   // `Annotated[bytes, ...]` — hex string on the JSON wire, see baboon_runtime_shared.py.
   val pyBaboonBytes  = PyType(pyBaboonSharedRuntimeModule, "BaboonBytes")
   val pyBytesFromHex = PyType(pyBaboonSharedRuntimeModule, "bytes_from_hex")
-  val pyInt64FromJson = PyType(pyBaboonSharedRuntimeModule, "int64_from_json")
+  val pyIntFromJson  = PyType(pyBaboonSharedRuntimeModule, "int_from_json")
+  val pyIntInRange   = PyType(pyBaboonSharedRuntimeModule, "int_in_range")
   val pyFloat        = PyType(pyBuiltins, "float")
   val pyDecimal      = PyType(pyDecimalModule, "Decimal")
   val pyBool         = PyType(pyBuiltins, "bool")

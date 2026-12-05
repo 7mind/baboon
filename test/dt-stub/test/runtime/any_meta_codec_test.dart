@@ -271,6 +271,19 @@ void main() {
       expect(result, isA<BaboonLeft>());
     });
 
+    test('readJson Left on a kind outside a byte', () {
+      // 263 (0x107) and -249 both narrow to the valid kind 0x07.
+      for (final kind in [263, -249]) {
+        final result = AnyMetaCodec.readJson({
+          AnyMetaCodec.ANY_KIND_KEY: kind,
+          AnyMetaCodec.ANY_DOMAIN_KEY: 'd',
+          AnyMetaCodec.ANY_VERSION_KEY: 'v',
+          AnyMetaCodec.ANY_TYPEID_KEY: 'T',
+        });
+        expect(result, isA<BaboonLeft>(), reason: 'kind $kind');
+      }
+    });
+
     test('readJson Left on incomplete-for-kind (0x07 + only typeid)', () {
       final result = AnyMetaCodec.readJson({
         AnyMetaCodec.ANY_KIND_KEY: 0x07,

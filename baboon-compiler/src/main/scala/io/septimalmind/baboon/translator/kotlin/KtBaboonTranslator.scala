@@ -352,7 +352,10 @@ class KtBaboonTranslator[F[+_, +_]: Error2](
       } else Nil
 
       val jsonFiles = if (jsonEnabled) {
-        List(rt("BaboonAnyJsonCodec.kt", "baboon-runtime/kotlin-common/BaboonAnyJsonCodec.kt"))
+        List(
+          rt("BaboonAnyJsonCodec.kt", "baboon-runtime/kotlin-common/BaboonAnyJsonCodec.kt"),
+          rt("BaboonJsonDecode.kt", "baboon-runtime/kotlin-common/BaboonJsonDecode.kt"),
+        )
       } else Nil
 
       F.pure(baseFiles ++ kmpExtraFiles ++ jsonFiles)

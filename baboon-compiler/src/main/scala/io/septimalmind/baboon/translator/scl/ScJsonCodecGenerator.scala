@@ -263,6 +263,12 @@ class ScJsonCodecGenerator(
         // u64 max representation is "18446744073709551615". Symmetric with the
         // value-side `Json.fromBigInt(BaboonBinTools.toUnsignedBigInt(_))`.
         case TypeId.Builtins.u64 => q"_root_.java.lang.Long.toUnsignedString($ref)"
+        // The same holds for the narrower unsigned types: their carriers are signed, and
+        // `toString` of the greatest `u08` is "-1". The key carries the unsigned decimal form,
+        // which is what the value side writes (`ScScalarCodecEmitter.jsonEncode`).
+        case TypeId.Builtins.u08 => q"_root_.java.lang.Byte.toUnsignedInt($ref).toString"
+        case TypeId.Builtins.u16 => q"_root_.java.lang.Short.toUnsignedInt($ref).toString"
+        case TypeId.Builtins.u32 => q"_root_.java.lang.Integer.toUnsignedString($ref)"
         // `ByteString.toString` decodes the bytes as UTF-8 text; keys are hex like values (#104).
         case TypeId.Builtins.bytes => q"$ref.toHexString"
         case _: TypeId.Builtin     => q"$ref.toString"
@@ -370,9 +376,11 @@ class ScJsonCodecGenerator(
                 case TypeId.Builtins.i16 => q"$circeDecodeKeyShort"
                 case TypeId.Builtins.i32 => q"$circeDecodeKeyInt"
                 case TypeId.Builtins.i64 => q"$circeDecodeKeyLong"
-                case TypeId.Builtins.u08 => q"$circeDecodeKeyByte"
-                case TypeId.Builtins.u16 => q"$circeDecodeKeyShort"
-                case TypeId.Builtins.u32 => q"$circeDecodeKeyInt"
+                // The unsigned keys are read in their unsigned decimal form and held to the
+                // range of the type; circe's decoders of the carriers read the signed range.
+                case TypeId.Builtins.u08 => q"$baboonDecodeKeyU08"
+                case TypeId.Builtins.u16 => q"$baboonDecodeKeyU16"
+                case TypeId.Builtins.u32 => q"$baboonDecodeKeyU32"
                 // PR-28.1 (M28): u64 map keys require KeyDecoder[Long]; the value-side
                 // `decodeLong: Decoder[Long]` was previously emitted here by mistake,
                 // causing generated code to fail type-check at the `circeKeyDecoder.instance(...)`

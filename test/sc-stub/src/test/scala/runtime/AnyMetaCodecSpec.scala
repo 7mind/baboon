@@ -202,6 +202,18 @@ class AnyMetaCodecSpec extends AnyFunSuite {
     assert(msg.contains("$ak"), s"expected error to mention $$ak: $msg")
   }
 
+  test("AnyMetaCodec.readJson rejects $ak outside the range of a byte") {
+    // 263 (0x107) and -249 both narrow to the valid kind 0x07.
+    List(263, -249).foreach {
+      kind =>
+        val bad    = Json.obj("$ak" -> Json.fromInt(kind), "$ad" -> Json.fromString("d"), "$av" -> Json.fromString("v"), "$at" -> Json.fromString("t"))
+        val result = AnyMetaCodec.readJson(bad)
+        assert(result.isLeft, s"expected Left for kind $kind, got $result")
+        val msg = result.swap.toOption.get.getMessage
+        assert(msg.contains("$ak"), s"expected error to mention $$ak: $msg")
+    }
+  }
+
   test("decodeAny Left path: AnyOpaqueUeba with incomplete meta") {
     val facade = new BaboonCodecsFacade {}
     val meta   = AnyMeta(0x01.toByte, None, None, Some("T")) // kind C: only typeid

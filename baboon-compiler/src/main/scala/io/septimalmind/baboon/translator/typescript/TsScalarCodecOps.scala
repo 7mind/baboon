@@ -9,13 +9,19 @@ import izumi.fundamentals.platform.strings.TextTree.*
 final class TsScalarCodecOps(target: TsTarget) {
   def decodeJson(id: TypeId.BuiltinScalar, wire: TextTree[TsValue]): TextTree[TsValue] = {
     id match {
-      case TypeId.Builtins.bit => q"$wire as boolean"
-      case TypeId.Builtins.i08 | TypeId.Builtins.i16 | TypeId.Builtins.i32 | TypeId.Builtins.u08 | TypeId.Builtins.u16 | TypeId.Builtins.u32 | TypeId.Builtins.f32 |
-          TypeId.Builtins.f64 =>
-        q"$wire as number"
+      case TypeId.Builtins.bit                       => q"$wire as boolean"
+      case TypeId.Builtins.f32 | TypeId.Builtins.f64 => q"$wire as number"
+      // An integer outside the range of its type is refused. See BaboonJsonDecode.
+      case TypeId.Builtins.i08 => q"$tsBaboonJsonDecode.i08($wire)"
+      case TypeId.Builtins.i16 => q"$tsBaboonJsonDecode.i16($wire)"
+      case TypeId.Builtins.i32 => q"$tsBaboonJsonDecode.i32($wire)"
+      case TypeId.Builtins.u08 => q"$tsBaboonJsonDecode.u08($wire)"
+      case TypeId.Builtins.u16 => q"$tsBaboonJsonDecode.u16($wire)"
+      case TypeId.Builtins.u32 => q"$tsBaboonJsonDecode.u32($wire)"
       // Lenient like every other backend's decoder, and loud rather than lossy when the
       // producer sent a number too large for JSON.parse to have preserved. See BaboonInt64.
-      case TypeId.Builtins.i64 | TypeId.Builtins.u64 => q"""$tsBaboonInt64.read($wire, "i64/u64")"""
+      case TypeId.Builtins.i64                       => q"$tsBaboonJsonDecode.i64($wire)"
+      case TypeId.Builtins.u64                       => q"$tsBaboonJsonDecode.u64($wire)"
       case TypeId.Builtins.f128                      => q"$tsBaboonDecimal.fromString($wire as string)"
       case TypeId.Builtins.str | TypeId.Builtins.uid => q"$wire as string"
       case TypeId.Builtins.bytes                     => q"$tsBinTools.hexDecode($wire as string)"

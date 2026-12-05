@@ -142,7 +142,7 @@ public class CompatMain {
         var mi64 = new java.util.LinkedHashMap<Long, String>();
         mi64.put(9223372036854775807L, "vmax");
         var mu32 = new java.util.LinkedHashMap<Long, String>();
-        mu32.put(7L, "vu32");
+        mu32.put(4294967295L, "vu32");
         // PR-28.4 (M28): u64 = -1L (signed Long encoding of UInt64.MaxValue).
         // PR-28.1-D02 / PR-28.3 ensure encoder uses Long.toUnsignedString.
         var mu64 = new java.util.LinkedHashMap<Long, String>();

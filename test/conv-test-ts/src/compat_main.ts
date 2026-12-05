@@ -405,7 +405,7 @@ function createBuiltinMapKeyHolderSample(): BuiltinMapKeyHolder {
     return new BuiltinMapKeyHolder(
         new Map<number, string>([[42, "v32"]]),
         new Map<bigint, string>([[9223372036854775807n, "vmax"]]),
-        new Map<number, string>([[7, "vu32"]]),
+        new Map<number, string>([[4294967295, "vu32"]]),
         // PR-28.4 (M28): u64 max exercises canonical unsigned wire form.
         new Map<bigint, string>([[18446744073709551615n, "vu64max"]]),
         new Map<boolean, string>([[true, "vt"]]),

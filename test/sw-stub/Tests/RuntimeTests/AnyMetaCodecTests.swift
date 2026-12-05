@@ -211,6 +211,17 @@ final class AnyMetaCodecTests: XCTestCase {
         }
     }
 
+    func testReadJson_rejectsKindOutsideAByte() {
+        // 263 (0x107) and -249 both narrow to the valid kind 0x07.
+        for kind in [263, -249] {
+            let json: [String: Any] = ["$ak": kind, "$ad": "d", "$av": "v", "$at": "t"]
+            switch AnyMetaCodec.readJson(json) {
+            case .success(let meta): XCTFail("kind \(kind) accepted as \(meta.kind)")
+            case .failure(let e): XCTAssertTrue(e.message.contains("$ak"))
+            }
+        }
+    }
+
     func testReadJson_rejectsMissingRequiredDomain() {
         // kind 0x07 requires domain/version/typeid, only typeid present.
         let json: [String: Any] = ["$ak": 0x07, "$at": "t"]

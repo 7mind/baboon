@@ -7,11 +7,15 @@ import izumi.fundamentals.platform.strings.TextTree.*
 
 private[dart] object DtScalarCodecOps {
   def decodeJson(id: TypeId.BuiltinScalar, wire: TextTree[DtValue]): TextTree[DtValue] = id match {
-    case TypeId.Builtins.bit                                             => q"$wire as bool"
-    case TypeId.Builtins.i08 | TypeId.Builtins.i16 | TypeId.Builtins.i32 => q"($wire as num).toInt()"
-    case TypeId.Builtins.i64                                             => q"($wire is String ? int.parse($wire as String) : ($wire as num).toInt())"
-    case TypeId.Builtins.u08 | TypeId.Builtins.u16 | TypeId.Builtins.u32 => q"($wire as num).toInt()"
-    case TypeId.Builtins.u64                       => q"($wire is String ? BigInt.parse($wire as String).toSigned(64).toInt() : ($wire as num).toInt())"
+    case TypeId.Builtins.bit                       => q"$wire as bool"
+    case TypeId.Builtins.i08                       => q"$baboonJsonDecode.i08($wire)"
+    case TypeId.Builtins.i16                       => q"$baboonJsonDecode.i16($wire)"
+    case TypeId.Builtins.i32                       => q"$baboonJsonDecode.i32($wire)"
+    case TypeId.Builtins.i64                       => q"$baboonJsonDecode.i64($wire)"
+    case TypeId.Builtins.u08                       => q"$baboonJsonDecode.u08($wire)"
+    case TypeId.Builtins.u16                       => q"$baboonJsonDecode.u16($wire)"
+    case TypeId.Builtins.u32                       => q"$baboonJsonDecode.u32($wire)"
+    case TypeId.Builtins.u64                       => q"$baboonJsonDecode.u64($wire)"
     case TypeId.Builtins.f32 | TypeId.Builtins.f64 => q"($wire as num).toDouble()"
     case TypeId.Builtins.f128                      => q"$baboonDecimal($wire is String ? $wire as String : $wire.toString())"
     case TypeId.Builtins.str                       => q"$wire as String"

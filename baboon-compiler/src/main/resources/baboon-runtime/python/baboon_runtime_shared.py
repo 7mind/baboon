@@ -2,6 +2,7 @@
 
 
 
+import math
 import random
 import re
 import string
@@ -16,26 +17,56 @@ from functools import wraps
 from typing import Annotated, TypeVar, Generic, Callable, Optional, Any, ClassVar
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, PlainSerializer, TypeAdapter
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer, TypeAdapter
 
 from .baboon_exceptions import BaboonCodecException
 
 T = TypeVar("T")
+
+# A Python `int` has no range, so the range of an integer type is a constraint of its alias: an
+# integer outside it is refused wherever pydantic validates the model, which is a JSON document
+# and a call of the constructor alike (docs/json-codecs.md, "Integer ranges").
+BaboonI08 = Annotated[int, Field(ge=-(1 << 7), le=(1 << 7) - 1)]
+BaboonI16 = Annotated[int, Field(ge=-(1 << 15), le=(1 << 15) - 1)]
+BaboonI32 = Annotated[int, Field(ge=-(1 << 31), le=(1 << 31) - 1)]
+BaboonU08 = Annotated[int, Field(ge=0, le=(1 << 8) - 1)]
+BaboonU16 = Annotated[int, Field(ge=0, le=(1 << 16) - 1)]
+BaboonU32 = Annotated[int, Field(ge=0, le=(1 << 32) - 1)]
 
 # 64-bit integers go on the wire as decimal strings in every backend: a JSON number beyond 2**53
 # is already rounded by the time a JavaScript reader sees it (docs/json-codecs.md, "64-bit
 # integers"). Only the JSON direction is affected — `model_dump()` without `mode="json"`, and the
 # UEBA codecs, still see a plain `int`. Decoding needs no counterpart: pydantic's lax `int`
 # validator already accepts a decimal string, which is what keeps older numeric payloads readable.
-BaboonI64 = Annotated[int, PlainSerializer(str, return_type=str, when_used="json")]
-BaboonU64 = Annotated[int, PlainSerializer(str, return_type=str, when_used="json")]
+BaboonI64 = Annotated[int, Field(ge=-(1 << 63), le=(1 << 63) - 1), PlainSerializer(str, return_type=str, when_used="json")]
+BaboonU64 = Annotated[int, Field(ge=0, le=(1 << 64) - 1), PlainSerializer(str, return_type=str, when_used="json")]
 
-_BABOON_INT64 = TypeAdapter(BaboonI64)
+_BABOON_INTEGERS = {
+    "i08": TypeAdapter(BaboonI08),
+    "i16": TypeAdapter(BaboonI16),
+    "i32": TypeAdapter(BaboonI32),
+    "i64": TypeAdapter(BaboonI64),
+    "u08": TypeAdapter(BaboonU08),
+    "u16": TypeAdapter(BaboonU16),
+    "u32": TypeAdapter(BaboonU32),
+    "u64": TypeAdapter(BaboonU64),
+}
 
 
-def int64_from_json(value: Any) -> int:
-    """Decodes an `i64`/`u64` outside a model with the same lax validator a model field uses."""
-    return _BABOON_INT64.validate_python(value)
+def int_from_json(tpe: str, value: Any) -> int:
+    """Decodes an `i64`/`u64` outside a model with the validator a model field of the type `tpe` uses."""
+    return _BABOON_INTEGERS[tpe].validate_python(value)
+
+
+def int_in_range(tpe: str, value: Any) -> Any:
+    """Hands a narrow integer outside a model on as `json.loads` gave it, which is what a handler
+    always received (`1.0` stays a float), unless it is a number outside the range of `tpe`."""
+    if isinstance(value, (int, float)):
+        # The number is judged as it was written, and it is inside the range exactly when both
+        # integers beside it are: `int(value)` would drop the fraction and let 2147483647.5 in.
+        _BABOON_INTEGERS[tpe].validate_python(math.floor(value))
+        _BABOON_INTEGERS[tpe].validate_python(math.ceil(value))
+    return value
 
 # space, TAB, LF, VT, FF, CR, ':' and '-'
 _HEX_SEPARATORS = frozenset(chr(c) for c in (0x20, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x3A, 0x2D))

@@ -252,6 +252,23 @@ class AnyMetaCodecTest {
     }
 
     @Test
+    fun anyMetaCodec_readJson_rejectsKindOutsideAByte() {
+        // 263 (0x107) and -249 both narrow to the valid kind 0x07.
+        for (kind in listOf(263, -249)) {
+            val bad = buildJsonObject {
+                put("\$ak", kind)
+                put("\$ad", "d")
+                put("\$av", "v")
+                put("\$at", "t")
+            }
+            val result = AnyMetaCodec.readJson(bad)
+            assertTrue(result is Either.Left, "kind $kind: $result")
+            val msg = (result as Either.Left).value.message ?: ""
+            assertTrue(msg.contains("\$ak"), "expected message to mention \$ak, got: $msg")
+        }
+    }
+
+    @Test
     fun anyMetaCodec_readJson_rejectsNonNumericKind() {
         val bad = buildJsonObject {
             put("\$ak", "not-a-number")

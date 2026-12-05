@@ -78,6 +78,7 @@ let package = Package(
         mod("MixedCasePkg"),
         mod("MyLspM29"),
         mod("MyLspM33"),
+        mod("MyOkIntrange"),
         mod("MyOkM28U64key"),
         mod("MyOkM29"),
         mod("MyOkM30"),
@@ -143,7 +144,7 @@ let package = Package(
         // ExtractedContractsTests imports MyOkExtractedContracts (T45).
         .testTarget(
             name: "RuntimeTests",
-            dependencies: ["BaboonRuntime", "MyOk", "IdentifierOk", "MyOkM19Foreign", "TestpkgPkg0", "TestpkgPkg0_v1_0_0", "RecursiveTree", "MyOkExtractedContracts", "Fwde2eFwd", "Fwde2eChain"],
+            dependencies: ["BaboonRuntime", "MyOk", "IdentifierOk", "MyOkM19Foreign", "TestpkgPkg0", "TestpkgPkg0_v1_0_0", "RecursiveTree", "MyOkExtractedContracts", "Fwde2eFwd", "Fwde2eChain", "MyOkIntrange"],
             path: "Tests/RuntimeTests"
         ),
 
@@ -160,6 +161,7 @@ let package = Package(
         tests("MixedCasePkg"),
         tests("MyLspM29"),
         tests("MyLspM33"),
+        tests("MyOkIntrange"),
         tests("MyOkM28U64key"),
         tests("MyOkM29"),
         tests("MyOkM30"),

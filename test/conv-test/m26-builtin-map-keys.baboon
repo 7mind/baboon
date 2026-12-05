@@ -30,10 +30,11 @@ version "1.0.0"
 // PR-28.3 ±HH:MM offset) without triggering the sort divergence. Filed as
 // PR-28.4-D02 follow-up.
 //
-// Values are chosen to avoid signed/unsigned representation divergence:
-// u32 uses 7 (small positive, both signed and unsigned int32 representations
-// agree); i32 uses 42; i64 uses Long.MaxValue (non-negative); u64 uses
-// UInt64.MaxValue (exercises canonical unsigned wire form per PR-28.1);
+// The unsigned keys are the greatest values of their types, which a signed
+// carrier holds as -1: u32 uses UInt32.MaxValue and u64 uses UInt64.MaxValue.
+// Both pin the unsigned decimal form of the key on the wire, which every
+// backend writes (docs/json-codecs.md, "Integer ranges"). i32 uses 42; i64
+// uses Long.MaxValue (non-negative);
 // tso uses 2026-05-02T12:00:00.123+05:30 (non-UTC offset exercises PR-28.3
 // `+HH:MM` canonicalisation; ms=123 forces explicit fractional digits
 // across backends — Rust chrono and Python isoformat default to dropping

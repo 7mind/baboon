@@ -408,7 +408,12 @@ abstract class AnyMetaCodec {
         "AnyMetaCodec.readJson: missing or non-numeric '$ANY_KIND_KEY' field",
       ));
     }
-    final kind = kindNode & 0xFF;
+    if (kindNode < 0 || kindNode > 0xFF) {
+      return BaboonLeft(BaboonDecoderFailure(
+        "AnyMetaCodec.readJson: '$ANY_KIND_KEY' value out of u8 range: $kindNode",
+      ));
+    }
+    final kind = kindNode;
 
     final domainResult = _readOptString(obj, ANY_DOMAIN_KEY, kind, DOMAIN_BIT, 'domain');
     if (domainResult is BaboonLeft<BaboonCodecException, String?>) {

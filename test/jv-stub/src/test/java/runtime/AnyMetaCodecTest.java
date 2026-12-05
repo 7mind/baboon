@@ -229,6 +229,20 @@ class AnyMetaCodecTest {
     }
 
     @Test
+    void readJson_leftOnKindOutsideAByte() {
+        // 263 (0x107) and -249 both narrow to the valid kind 0x07.
+        for (int kind : new int[] {263, -249}) {
+            ObjectNode obj = NF.objectNode();
+            obj.set(AnyMetaCodec.ANY_KIND_KEY, IntNode.valueOf(kind));
+            obj.put(AnyMetaCodec.ANY_DOMAIN_KEY, "d");
+            obj.put(AnyMetaCodec.ANY_VERSION_KEY, "v");
+            obj.put(AnyMetaCodec.ANY_TYPEID_KEY, "T");
+            BaboonEither<BaboonCodecException, AnyMeta> result = AnyMetaCodec.readJson(obj);
+            assertInstanceOf(BaboonEither.Left.class, result, "kind " + kind);
+        }
+    }
+
+    @Test
     void readJson_leftOnIncompleteForKind() {
         // kind 0x07 expects domain/version/typeid but only typeid present
         ObjectNode obj = NF.objectNode();

@@ -137,7 +137,7 @@ private fun runLegacy() {
 private fun createBuiltinMapKeyHolderSample(): BuiltinMapKeyHolder = BuiltinMapKeyHolder(
     mi32 = linkedMapOf(42 to "v32"),
     mi64 = linkedMapOf(9223372036854775807L to "vmax"),
-    mu32 = linkedMapOf(7u to "vu32"),
+    mu32 = linkedMapOf(UInt.MAX_VALUE to "vu32"),
     // PR-28.4 (M28): u64 = ULong.MAX_VALUE → canonical "18446744073709551615".
     mu64 = linkedMapOf(ULong.MAX_VALUE to "vu64max"),
     mbit = linkedMapOf(true to "vt"),

@@ -1,0 +1,28 @@
+model my.ok.intrange
+
+version "1.0.0"
+
+// A member of every integer type and a map keyed by every integer type. A JSON decoder refuses a
+// value outside the range of its type instead of narrowing it (docs/json-codecs.md, "Integer
+// ranges"); the per-language IntRange runtime tests pin that on these two types.
+root data IntValues : derived[json], derived[ueba] {
+  vi08: i08
+  vi16: i16
+  vi32: i32
+  vi64: i64
+  vu08: u08
+  vu16: u16
+  vu32: u32
+  vu64: u64
+}
+
+root data IntKeys : derived[json], derived[ueba] {
+  mi08: map[i08, str]
+  mi16: map[i16, str]
+  mi32: map[i32, str]
+  mi64: map[i64, str]
+  mu08: map[u08, str]
+  mu16: map[u16, str]
+  mu32: map[u32, str]
+  mu64: map[u64, str]
+}

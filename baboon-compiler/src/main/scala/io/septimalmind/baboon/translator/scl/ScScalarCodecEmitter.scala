@@ -13,10 +13,10 @@ object ScScalarCodecEmitter {
     case TypeId.Builtins.i16   => q"$baboonDecodeShort"
     case TypeId.Builtins.i32   => q"$baboonDecodeInt"
     case TypeId.Builtins.i64   => q"$baboonDecodeLong"
-    case TypeId.Builtins.u08   => q"$baboonDecodeByte"
-    case TypeId.Builtins.u16   => q"$baboonDecodeShort"
-    case TypeId.Builtins.u32   => q"$baboonDecodeInt"
-    case TypeId.Builtins.u64   => q"$baboonDecodeLong"
+    case TypeId.Builtins.u08   => q"$baboonDecodeU08"
+    case TypeId.Builtins.u16   => q"$baboonDecodeU16"
+    case TypeId.Builtins.u32   => q"$baboonDecodeU32"
+    case TypeId.Builtins.u64   => q"$baboonDecodeU64"
     case TypeId.Builtins.f32   => q"$circeDecodeFloat"
     case TypeId.Builtins.f64   => q"$circeDecodeDouble"
     case TypeId.Builtins.f128  => q"$baboonDecodeBigDecimalLenient"
@@ -37,7 +37,7 @@ object ScScalarCodecEmitter {
     case TypeId.Builtins.i16   => q"$circeJson.fromInt($value.toInt)"
     case TypeId.Builtins.i32   => q"$circeJson.fromInt($value)"
     // 64-bit integers go on the wire as decimal strings in every backend — see the C# emitter
-    // and docs/json-codecs.md, "64-bit integers". `decodeLong` stays lenient about numbers.
+    // and docs/json-codecs.md, "64-bit integers". `decodeLong` and `decodeU64` stay lenient about numbers.
     case TypeId.Builtins.i64   => q"$circeJson.fromString($value.toString)"
     case TypeId.Builtins.u08   => q"$circeJson.fromInt(java.lang.Byte.toUnsignedInt($value))"
     case TypeId.Builtins.u16   => q"$circeJson.fromInt(java.lang.Short.toUnsignedInt($value))"

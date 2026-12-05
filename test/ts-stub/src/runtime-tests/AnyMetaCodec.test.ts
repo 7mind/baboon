@@ -202,6 +202,19 @@ describe("AnyMetaCodec JSON round-trip", () => {
         expect(result.tag).toBe("Left");
     });
 
+    test("readJson returns Left on a kind outside a byte", () => {
+        // 263 (0x107) and -249 both narrow to the valid kind 0x07.
+        for (const kind of [263, -249]) {
+            const result = AnyMetaCodec.readJson({
+                [AnyMetaCodec.ANY_KIND_KEY]: kind,
+                [AnyMetaCodec.ANY_DOMAIN_KEY]: "d",
+                [AnyMetaCodec.ANY_VERSION_KEY]: "v",
+                [AnyMetaCodec.ANY_TYPEID_KEY]: "T",
+            });
+            expect(result.tag, `kind ${kind}`).toBe("Left");
+        }
+    });
+
     test("readJson returns Left on incomplete-for-kind (0x07 + only typeid)", () => {
         const result = AnyMetaCodec.readJson({
             [AnyMetaCodec.ANY_KIND_KEY]: 0x07,

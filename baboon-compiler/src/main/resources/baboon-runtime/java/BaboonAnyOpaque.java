@@ -207,6 +207,11 @@ public final class BaboonAnyOpaque {
                     new BaboonCodecException.DecoderFailure(
                         "AnyMetaCodec.readJson: missing or non-numeric '" + ANY_KIND_KEY + "' field"));
             }
+            if (!kindNode.canConvertToInt() || kindNode.intValue() < 0 || kindNode.intValue() > 0xFF) {
+                return BaboonEither.left(
+                    new BaboonCodecException.DecoderFailure(
+                        "AnyMetaCodec.readJson: '" + ANY_KIND_KEY + "' value out of u8 range: " + kindNode.asText()));
+            }
             byte kind = (byte) kindNode.intValue();
 
             BaboonEither<BaboonCodecException, String> domainResult = readOptString(obj, ANY_DOMAIN_KEY, kind, DOMAIN_BIT, "domain");

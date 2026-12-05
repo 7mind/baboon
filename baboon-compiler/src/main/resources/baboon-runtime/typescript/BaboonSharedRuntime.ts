@@ -469,6 +469,75 @@ export class BaboonInt64 {
     }
 }
 
+/// Integer reading from JSON.
+///
+/// A JSON integer outside the range of its type is a decode failure: it is neither kept nor
+/// narrowed (docs/json-codecs.md, "Integer ranges"). `number` and `bigint` hold values no integer
+/// type has, so nothing but these checks stands between such a value and the model.
+export class BaboonJsonDecode {
+    private static readonly I08_MIN = -0x80;
+    private static readonly I08_MAX = 0x7F;
+    private static readonly I16_MIN = -0x8000;
+    private static readonly I16_MAX = 0x7FFF;
+    private static readonly I32_MIN = -0x80000000;
+    private static readonly I32_MAX = 0x7FFFFFFF;
+    private static readonly I64_MIN = -(1n << 63n);
+    private static readonly I64_MAX = (1n << 63n) - 1n;
+    private static readonly U08_MAX = 0xFF;
+    private static readonly U16_MAX = 0xFFFF;
+    private static readonly U32_MAX = 0xFFFFFFFF;
+    private static readonly U64_MAX = (1n << 64n) - 1n;
+
+    static i08(wire: unknown): number { return BaboonJsonDecode.narrow(wire, BaboonJsonDecode.I08_MIN, BaboonJsonDecode.I08_MAX, "i08"); }
+    static i16(wire: unknown): number { return BaboonJsonDecode.narrow(wire, BaboonJsonDecode.I16_MIN, BaboonJsonDecode.I16_MAX, "i16"); }
+    static i32(wire: unknown): number { return BaboonJsonDecode.narrow(wire, BaboonJsonDecode.I32_MIN, BaboonJsonDecode.I32_MAX, "i32"); }
+    static i64(wire: unknown): bigint { return BaboonJsonDecode.wide(BaboonInt64.read(wire, "i64"), BaboonJsonDecode.I64_MIN, BaboonJsonDecode.I64_MAX, "i64"); }
+    static u08(wire: unknown): number { return BaboonJsonDecode.narrow(wire, 0, BaboonJsonDecode.U08_MAX, "u08"); }
+    static u16(wire: unknown): number { return BaboonJsonDecode.narrow(wire, 0, BaboonJsonDecode.U16_MAX, "u16"); }
+    static u32(wire: unknown): number { return BaboonJsonDecode.narrow(wire, 0, BaboonJsonDecode.U32_MAX, "u32"); }
+    static u64(wire: unknown): bigint { return BaboonJsonDecode.wide(BaboonInt64.read(wire, "u64"), 0n, BaboonJsonDecode.U64_MAX, "u64"); }
+
+    static keyI08(key: string): number { return BaboonJsonDecode.narrowKey(key, BaboonJsonDecode.I08_MIN, BaboonJsonDecode.I08_MAX, "i08"); }
+    static keyI16(key: string): number { return BaboonJsonDecode.narrowKey(key, BaboonJsonDecode.I16_MIN, BaboonJsonDecode.I16_MAX, "i16"); }
+    static keyI32(key: string): number { return BaboonJsonDecode.narrowKey(key, BaboonJsonDecode.I32_MIN, BaboonJsonDecode.I32_MAX, "i32"); }
+    static keyI64(key: string): bigint { return BaboonJsonDecode.wide(BaboonJsonDecode.wideKey(key), BaboonJsonDecode.I64_MIN, BaboonJsonDecode.I64_MAX, "i64"); }
+    static keyU08(key: string): number { return BaboonJsonDecode.narrowKey(key, 0, BaboonJsonDecode.U08_MAX, "u08"); }
+    static keyU16(key: string): number { return BaboonJsonDecode.narrowKey(key, 0, BaboonJsonDecode.U16_MAX, "u16"); }
+    static keyU32(key: string): number { return BaboonJsonDecode.narrowKey(key, 0, BaboonJsonDecode.U32_MAX, "u32"); }
+    static keyU64(key: string): bigint { return BaboonJsonDecode.wide(BaboonJsonDecode.wideKey(key), 0n, BaboonJsonDecode.U64_MAX, "u64"); }
+
+    // The value position hands over what `JSON.parse` produced, unchecked; only a number is
+    // judged here, anything else passes as it did before.
+    private static narrow(wire: unknown, min: number, max: number, tpe: string): number {
+        if (typeof wire === "number" && !(wire >= min && wire <= max)) {
+            throw new BaboonDecoderFailure(`${tpe} out of range: ${wire}`);
+        }
+        return wire as number;
+    }
+
+    private static wide(value: bigint, min: bigint, max: bigint, tpe: string): bigint {
+        if (value < min || value > max) {
+            throw new BaboonDecoderFailure(`${tpe} out of range: ${value}`);
+        }
+        return value;
+    }
+
+    private static narrowKey(key: string, min: number, max: number, tpe: string): number {
+        const n = parseInt(key, 10);
+        if (Number.isNaN(n) || String(n) !== key) throw new BaboonDecoderFailure("malformed key: " + key);
+        if (n < min || n > max) throw new BaboonDecoderFailure(`${tpe} out of range: ${key}`);
+        return n;
+    }
+
+    private static wideKey(key: string): bigint {
+        try {
+            return BigInt(key);
+        } catch (_e) {
+            throw new BaboonDecoderFailure("malformed key: " + key);
+        }
+    }
+}
+
 export class BinTools {
     static consumeIndex(reader: BaboonBinReader, expectedElements: number): number {
         const header = reader.readByte();

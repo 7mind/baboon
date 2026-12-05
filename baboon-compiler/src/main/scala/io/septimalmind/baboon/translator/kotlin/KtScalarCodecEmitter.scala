@@ -9,16 +9,16 @@ final class KtScalarCodecEmitter(ktTypes: KtTypes) {
 
   def jsonDecode(b: TypeId.BuiltinScalar, wire: TextTree[KtValue]): TextTree[KtValue] = b match {
     case TypeId.Builtins.bit => q"$wire.jsonPrimitive.boolean"
-    case TypeId.Builtins.i08 => q"$wire.jsonPrimitive.int.toByte()"
-    case TypeId.Builtins.i16 => q"$wire.jsonPrimitive.int.toShort()"
-    case TypeId.Builtins.i32 => q"$wire.jsonPrimitive.int"
-    case TypeId.Builtins.i64 => q"$wire.jsonPrimitive.long"
-    case TypeId.Builtins.u08 => q"$wire.jsonPrimitive.int.toUByte()"
-    case TypeId.Builtins.u16 => q"$wire.jsonPrimitive.int.toUShort()"
-    case TypeId.Builtins.u32 => q"$wire.jsonPrimitive.long.toUInt()"
-    // Lenient: the canonical form is the unsigned decimal string; the older numeric form is a
-    // signed two's-complement Long, which `toULong()` maps back to the same value.
-    case TypeId.Builtins.u64 => q"($wire.jsonPrimitive.content.toULongOrNull() ?: $wire.jsonPrimitive.long.toULong())"
+    // `BaboonJsonDecode` refuses a value outside the range of the type; for i64/u64 it reads the
+    // canonical decimal string and the older numeric form, for u64 the signed one included.
+    case TypeId.Builtins.i08 => q"$baboonJsonDecode.i08($wire)"
+    case TypeId.Builtins.i16 => q"$baboonJsonDecode.i16($wire)"
+    case TypeId.Builtins.i32 => q"$baboonJsonDecode.i32($wire)"
+    case TypeId.Builtins.i64 => q"$baboonJsonDecode.i64($wire)"
+    case TypeId.Builtins.u08 => q"$baboonJsonDecode.u08($wire)"
+    case TypeId.Builtins.u16 => q"$baboonJsonDecode.u16($wire)"
+    case TypeId.Builtins.u32 => q"$baboonJsonDecode.u32($wire)"
+    case TypeId.Builtins.u64 => q"$baboonJsonDecode.u64($wire)"
     case TypeId.Builtins.f32 => q"$wire.jsonPrimitive.float"
     case TypeId.Builtins.f64 => q"$wire.jsonPrimitive.double"
     case TypeId.Builtins.f128 =>

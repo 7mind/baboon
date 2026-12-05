@@ -224,7 +224,7 @@ namespace Baboon.Runtime.Shared
             byte kind;
             try
             {
-                kind = (byte)kindToken.Value<int>();
+                kind = kindToken.Value<byte>();
             }
             catch (Exception e)
             {

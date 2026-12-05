@@ -1,7 +1,7 @@
 package baboon.runtime.shared {
 
   import io.circe.numbers.BiggerDecimal
-  import io.circe.{Decoder, Json, JsonObject, KeyDecoder}
+  import io.circe.{Decoder, DecodingFailure, Json, JsonObject, KeyDecoder}
 
   import java.io.*
   import java.nio.{ByteBuffer, ByteOrder}
@@ -103,10 +103,35 @@ package baboon.runtime.shared {
     val decodeTsu: Decoder[OffsetDateTime]    = Decoder.instanceTry(cursor => cursor.as[String].toTry.flatMap(BaboonTimeFormats.parseTsu))
     val decodeTso: Decoder[OffsetDateTime]    = Decoder.instanceTry(cursor => cursor.as[String].toTry.flatMap(BaboonTimeFormats.parseTso))
     val decodeByteString: Decoder[ByteString] = Decoder.instanceTry(cursor => cursor.as[String].toTry.flatMap(ByteString.tryParse))
-    val decodeByte: Decoder[Byte]             = Decoder.instance(cursor => Decoder.decodeLong(cursor).map(_.toByte))
-    val decodeShort: Decoder[Short]           = Decoder.instance(cursor => Decoder.decodeLong(cursor).map(_.toShort))
-    val decodeInt: Decoder[Int]               = Decoder.instance(cursor => Decoder.decodeLong(cursor).map(_.toInt))
-    val decodeLong: Decoder[Long]             = Decoder.instance(cursor => Decoder.decodeBigInt(cursor).map(_.longValue))
+
+    // A JSON integer outside the range of its type is a decoding failure, never another value
+    // (docs/json-codecs.md, "Integer ranges").
+    private def decodeInteger[T](tpe: String, min: BigInt, max: BigInt)(narrow: BigInt => T): Decoder[T] = Decoder.instance {
+      cursor =>
+        Decoder.decodeBigInt(cursor).flatMap {
+          value =>
+            if (value >= min && value <= max) Right(narrow(value))
+            else Left(DecodingFailure(s"$tpe out of range: $value", cursor.history))
+        }
+    }
+    private def unsignedMax(bits: Int): BigInt = (BigInt(1) << bits) - 1
+
+    val decodeByte: Decoder[Byte]   = decodeInteger("i08", BigInt(Byte.MinValue.toInt), BigInt(Byte.MaxValue.toInt))(_.toByte)
+    val decodeShort: Decoder[Short] = decodeInteger("i16", BigInt(Short.MinValue.toInt), BigInt(Short.MaxValue.toInt))(_.toShort)
+    val decodeInt: Decoder[Int]     = decodeInteger("i32", BigInt(Int.MinValue), BigInt(Int.MaxValue))(_.toInt)
+    val decodeLong: Decoder[Long]   = decodeInteger("i64", BigInt(Long.MinValue), BigInt(Long.MaxValue))(_.toLong)
+    // The unsigned types are carried in the signed type of the same width, two's-complement
+    // preserving, as the UEBA codecs and the encoders (`toUnsignedInt` and the like) expect.
+    val decodeU08: Decoder[Byte]  = decodeInteger("u08", BigInt(0), unsignedMax(java.lang.Byte.SIZE))(_.toByte)
+    val decodeU16: Decoder[Short] = decodeInteger("u16", BigInt(0), unsignedMax(java.lang.Short.SIZE))(_.toShort)
+    val decodeU32: Decoder[Int]   = decodeInteger("u32", BigInt(0), unsignedMax(java.lang.Integer.SIZE))(_.toInt)
+    // A writer with a signed carrier used to produce `u64` as a signed JSON number, so a negative
+    // number down to Long.MinValue is that legacy form (docs/json-codecs.md, "64-bit integers");
+    // the string form never carried a negative value.
+    private val decodeU64String: Decoder[Long] = decodeInteger("u64", BigInt(0), unsignedMax(java.lang.Long.SIZE))(_.toLong)
+    private val decodeU64Number: Decoder[Long] = decodeInteger("u64", BigInt(Long.MinValue), unsignedMax(java.lang.Long.SIZE))(_.toLong)
+    val decodeU64: Decoder[Long]               = Decoder.instance(cursor => if (cursor.value.isNumber) decodeU64Number(cursor) else decodeU64String(cursor))
+
     val decodeBigDecimalLenient: Decoder[BigDecimal] = Decoder.instance {
       cursor =>
         cursor.as[BigDecimal](Decoder.decodeBigDecimal) match {
@@ -133,6 +158,16 @@ package baboon.runtime.shared {
             if (bi >= 0 && bi < scala.math.BigInt(2).pow(64)) Some(bi.toLong) else None
         }
     }
+    // Map keys of `u08`, `u16` and `u32` carry the unsigned decimal form as well, and a key
+    // outside 0 to the greatest value of the type is refused. circe's `decodeKeyByte`,
+    // `decodeKeyShort` and `decodeKeyInt` read the signed range of the carrier instead: they
+    // refuse "255" for a `u08` and read "-1" as that value.
+    private def decodeKeyUnsigned[T](bits: Int)(narrow: BigInt => T): KeyDecoder[T] = KeyDecoder.instance {
+      s => Try(BigInt(s)).toOption.filter(key => key >= 0 && key <= unsignedMax(bits)).map(narrow)
+    }
+    val decodeKeyU08: KeyDecoder[Byte]  = decodeKeyUnsigned(java.lang.Byte.SIZE)(_.toByte)
+    val decodeKeyU16: KeyDecoder[Short] = decodeKeyUnsigned(java.lang.Short.SIZE)(_.toShort)
+    val decodeKeyU32: KeyDecoder[Int]   = decodeKeyUnsigned(java.lang.Integer.SIZE)(_.toInt)
 
     trait BaboonGeneratedJsonCodec[T <: BaboonGenerated, TCodec <: BaboonJsonCodec[T]] {
       self: Base[T, TCodec] =>
