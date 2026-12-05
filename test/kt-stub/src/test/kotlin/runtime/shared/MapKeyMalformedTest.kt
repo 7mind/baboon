@@ -5,7 +5,7 @@
 // "malformed key". Replaces the prior unchecked `as Either.Right` cast.
 //
 // Uses the my.ok.m19.singleid fixture; generated symbols are produced by
-// mdl :test-gen-regular-adt under target/test-regular/kt-stub/.
+// mdl :test-gen-regular-adt under target/test-regular/kt-stub{,-kmp}/.
 package runtime
 
 import baboon.runtime.shared.BaboonCodecContext
