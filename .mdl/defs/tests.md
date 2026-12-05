@@ -2264,6 +2264,7 @@ rm -rf "$TEST_DIR/py-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' --exclude='.venv' \
   ./test/py-stub/ "$TEST_DIR/py-stub/"
+rsync -a ./test/py-stub-wiring-common/ "$TEST_DIR/py-stub/"
 rsync -a ./test/py-stub-either-overlay/ "$TEST_DIR/py-stub/"
 
 $BABOON_BIN \
@@ -2315,6 +2316,7 @@ rm -rf "$TEST_DIR/py-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' --exclude='.venv' \
   ./test/py-stub/ "$TEST_DIR/py-stub/"
+rsync -a ./test/py-stub-wiring-common/ "$TEST_DIR/py-stub/"
 rsync -a ./test/py-stub-result-overlay/ "$TEST_DIR/py-stub/"
 
 $BABOON_BIN \
@@ -2366,6 +2368,7 @@ rm -rf "$TEST_DIR/py-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' --exclude='.venv' \
   ./test/py-stub/ "$TEST_DIR/py-stub/"
+rsync -a ./test/py-stub-wiring-common/ "$TEST_DIR/py-stub/"
 rsync -a ./test/py-stub-outcome-overlay/ "$TEST_DIR/py-stub/"
 
 $BABOON_BIN \
