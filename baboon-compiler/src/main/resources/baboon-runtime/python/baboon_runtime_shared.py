@@ -2,6 +2,7 @@
 
 
 
+import math
 import random
 import re
 import string
@@ -61,7 +62,10 @@ def int_in_range(tpe: str, value: Any) -> Any:
     """Hands a narrow integer outside a model on as `json.loads` gave it, which is what a handler
     always received (`1.0` stays a float), unless it is a number outside the range of `tpe`."""
     if isinstance(value, (int, float)):
-        _BABOON_INTEGERS[tpe].validate_python(int(value))
+        # The number is judged as it was written, and it is inside the range exactly when both
+        # integers beside it are: `int(value)` would drop the fraction and let 2147483647.5 in.
+        _BABOON_INTEGERS[tpe].validate_python(math.floor(value))
+        _BABOON_INTEGERS[tpe].validate_python(math.ceil(value))
     return value
 
 # space, TAB, LF, VT, FF, CR, ':' and '-'

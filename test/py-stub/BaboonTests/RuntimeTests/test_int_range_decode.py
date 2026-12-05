@@ -9,6 +9,7 @@ import unittest
 from pydantic import ValidationError
 
 from BaboonDefinitions.Generated.baboon_codecs import BaboonCodecContext
+from BaboonDefinitions.Generated.baboon_runtime_shared import int_in_range
 from BaboonDefinitions.Generated.baboon_service_wiring import BaboonMethodId, BaboonWiringException
 from BaboonDefinitions.Generated.my.ok.intrange.IntKeys import IntKeys_JsonCodec
 from BaboonDefinitions.Generated.my.ok.intrange.IntValues import IntValues, IntValues_JsonCodec
@@ -187,7 +188,8 @@ class IntRangeServiceScalarTest(unittest.TestCase):
 
     # What `json.loads` gave is what the handler always received: `1.0` is a float there.
     CASES = [("1", 1), ("1.0", 1.0), ("1.5", 1.5), ('"5"', "5"), ("-2147483648", -2147483648), ("2147483647", 2147483647)]
-    OUT_OF_RANGE = ["2147483648", "-2147483649", "4294967297", "2147483648.0", "1e10"]
+    # The range is judged on the number as written: a fraction does not bring `2147483647.5` in.
+    OUT_OF_RANGE = ["2147483648", "-2147483649", "4294967297", "2147483648.0", "1e10", "2147483647.5", "-2147483648.5"]
 
     def test_a_narrow_scalar_argument_reaches_the_handler_as_json_gave_it(self):
         for data, expected in self.CASES:
@@ -215,6 +217,13 @@ class IntRangeServiceScalarTest(unittest.TestCase):
                 except Exception:
                     continue
                 self.fail(f"i32: result {data} returned as {returned!r}")
+
+    # No service of the fixtures has a scalar of an unsigned type, so this case is put to the check
+    # that the generated wiring calls.
+    def test_a_fraction_below_zero_is_outside_an_unsigned_type(self):
+        with self.assertRaises(ValidationError):
+            int_in_range("u08", -0.5)
+        self.assertEqual((float, 254.5), (type(int_in_range("u08", 254.5)), int_in_range("u08", 254.5)))
 
 
 if __name__ == "__main__":
