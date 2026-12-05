@@ -1,0 +1,150 @@
+# A JSON integer outside the range of its type is a decode failure, never another value
+# (docs/json-codecs.md, "Integer ranges").
+#
+# Uses the my.ok.intrange fixture (IntValues: a member of every integer type; IntKeys: maps keyed
+# by integers); generated symbols are produced by mdl :test-gen-regular-adt.
+
+import unittest
+
+from BaboonDefinitions.Generated.baboon_codecs import BaboonCodecContext
+from BaboonDefinitions.Generated.my.ok.intrange.IntKeys import IntKeys_JsonCodec
+from BaboonDefinitions.Generated.my.ok.intrange.IntValues import IntValues, IntValues_JsonCodec
+
+
+def signed(bits: int) -> tuple[int, int]:
+    return -(1 << (bits - 1)), (1 << (bits - 1)) - 1
+
+
+def unsigned(bits: int) -> tuple[int, int]:
+    return 0, (1 << bits) - 1
+
+
+# type -> (least, greatest); the member of IntValues is "v" + type.
+RANGES = {
+    "i08": signed(8),
+    "i16": signed(16),
+    "i32": signed(32),
+    "i64": signed(64),
+    "u08": unsigned(8),
+    "u16": unsigned(16),
+    "u32": unsigned(32),
+    "u64": unsigned(64),
+}
+
+# The types IntKeys has a map keyed by; the map is "m" + type.
+KEY_TYPES = ("i08", "i16", "i32", "i64", "u64")
+
+
+# The 64-bit types travel as decimal strings; the decoders read the JSON-number form as well.
+def wire_forms(tpe: str, value: int) -> list[str]:
+    return [f'"{value}"', str(value)] if tpe in ("i64", "u64") else [str(value)]
+
+
+class IntRangeDecodeTest(unittest.TestCase):
+    ctx = BaboonCodecContext.Compact
+
+    def decode_value(self, tpe: str, literal: str) -> int:
+        fields = ",".join(f'"v{other}":{literal if other == tpe else "0"}' for other in RANGES)
+        return getattr(IntValues_JsonCodec.instance().decode(self.ctx, "{" + fields + "}"), "v" + tpe)
+
+    def decode_keys(self, tpe: str, key: int) -> list[int]:
+        fields = ",".join(f'"m{other}":' + ('{"%d":"v"}' % key if other == tpe else "{}") for other in KEY_TYPES)
+        return list(getattr(IntKeys_JsonCodec.instance().decode(self.ctx, "{" + fields + "}"), "m" + tpe).keys())
+
+    def assert_refused(self, tpe: str, literal: str):
+        with self.subTest(tpe=tpe, literal=literal):
+            try:
+                decoded = self.decode_value(tpe, literal)
+            except Exception:
+                return
+            self.fail(f"{tpe}: {literal} decoded as {decoded}")
+
+    def assert_key_refused(self, tpe: str, key: int):
+        with self.subTest(tpe=tpe, key=key):
+            try:
+                decoded = self.decode_keys(tpe, key)
+            except Exception:
+                return
+            self.fail(f"{tpe}: key {key} decoded as {decoded}")
+
+    def test_the_least_and_the_greatest_value_decode(self):
+        for tpe, bounds in RANGES.items():
+            for value in bounds:
+                with self.subTest(tpe=tpe, value=value):
+                    self.assertEqual(value, self.decode_value(tpe, wire_forms(tpe, value)[0]))
+
+    def test_the_value_below_the_least_is_refused(self):
+        for tpe, (least, _) in RANGES.items():
+            for literal in wire_forms(tpe, least - 1):
+                self.assert_refused(tpe, literal)
+
+    def test_the_value_above_the_greatest_is_refused(self):
+        for tpe, (_, greatest) in RANGES.items():
+            for literal in wire_forms(tpe, greatest + 1):
+                self.assert_refused(tpe, literal)
+
+    # 2**32 + 1, 2**8 + 1, 2**16 + 1 and 2**64 + 1 wrap to 1 when narrowed; -1 wraps to the
+    # greatest value of an unsigned type.
+    def test_a_value_that_narrowing_would_bring_into_the_range_is_refused(self):
+        for tpe, literal in [
+            ("i32", "4294967297"),
+            ("i32", "18446744073709551617"),
+            ("i08", "257"),
+            ("i16", "65537"),
+            ("i64", "18446744073709551617"),
+            ("i64", '"18446744073709551617"'),
+            ("u08", "257"),
+            ("u16", "65537"),
+            ("u32", "4294967297"),
+            ("u64", "18446744073709551617"),
+            ("u64", '"18446744073709551617"'),
+            ("u08", "-1"),
+            ("u16", "-1"),
+            ("u32", "-1"),
+            ("u64", "-1"),
+            ("u64", '"-1"'),
+        ]:
+            self.assert_refused(tpe, literal)
+
+    # The JSON-number form of a 64-bit value, which older writers produced, decodes exactly.
+    def test_the_number_form_of_a_64_bit_value_decodes_exactly(self):
+        for tpe, literal in [
+            ("i64", "-9223372036854775808"),
+            ("i64", "9223372036854775807"),
+            ("i64", "9007199254740993"),
+            ("u64", "9007199254740993"),
+            ("u64", "18446744073709551615"),
+        ]:
+            with self.subTest(tpe=tpe, literal=literal):
+                self.assertEqual(int(literal), self.decode_value(tpe, literal))
+
+    def test_the_least_and_the_greatest_map_key_decode(self):
+        for tpe in KEY_TYPES:
+            for key in RANGES[tpe]:
+                with self.subTest(tpe=tpe, key=key):
+                    self.assertEqual([key], self.decode_keys(tpe, key))
+
+    def test_a_map_key_below_the_least_or_above_the_greatest_is_refused(self):
+        for tpe in KEY_TYPES:
+            least, greatest = RANGES[tpe]
+            self.assert_key_refused(tpe, least - 1)
+            self.assert_key_refused(tpe, greatest + 1)
+
+    # The range belongs to the type of the member, so it holds for a model built in code as well.
+    def test_a_model_is_not_constructed_with_a_value_out_of_range(self):
+        zeros = {"v" + tpe: 0 for tpe in RANGES}
+        for tpe, (least, greatest) in RANGES.items():
+            for value in (least, greatest):
+                with self.subTest(tpe=tpe, value=value):
+                    self.assertEqual(value, getattr(IntValues(**{**zeros, "v" + tpe: value}), "v" + tpe))
+            for value in (least - 1, greatest + 1):
+                with self.subTest(tpe=tpe, value=value):
+                    try:
+                        constructed = IntValues(**{**zeros, "v" + tpe: value})
+                    except Exception:
+                        continue
+                    self.fail(f"{tpe}: constructed with {getattr(constructed, 'v' + tpe)}")
+
+
+if __name__ == "__main__":
+    unittest.main()

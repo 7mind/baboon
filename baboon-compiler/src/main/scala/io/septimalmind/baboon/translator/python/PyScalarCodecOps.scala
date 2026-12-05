@@ -23,8 +23,10 @@ private[python] object PyScalarCodecOps {
   def jsonServiceDecode(id: TypeId.BuiltinScalar, data: TextTree[PyValue]): TextTree[PyValue] = {
     val value = q"$pyJsonLoads($data)"
     id match {
-      case TypeId.Builtins.bytes                     => q"$pyBytesFromHex($value)"
-      case TypeId.Builtins.i64 | TypeId.Builtins.u64 => q"$pyInt64FromJson($value)"
+      case TypeId.Builtins.bytes => q"$pyBytesFromHex($value)"
+      case TypeId.Builtins.i08 | TypeId.Builtins.i16 | TypeId.Builtins.i32 | TypeId.Builtins.i64 | TypeId.Builtins.u08 | TypeId.Builtins.u16 | TypeId.Builtins.u32 |
+          TypeId.Builtins.u64 =>
+        q"""$pyIntFromJson("${id.name.name}", $value)"""
       case TypeId.Builtins.uid                       => q"$pyUuid($value)"
       case TypeId.Builtins.f128                      => q"$pyDecimal(str($value))"
       case TypeId.Builtins.tsu | TypeId.Builtins.tso => q"$pyDateTime.fromisoformat($value)"

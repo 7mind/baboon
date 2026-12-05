@@ -50,9 +50,12 @@ final class PyTypeTranslator {
     tpe match {
       case b: TypeId.BuiltinScalar =>
         b match {
-          case TypeId.Builtins.i08 | TypeId.Builtins.u08 => pyInt
-          case TypeId.Builtins.i16 | TypeId.Builtins.u16 => pyInt
-          case TypeId.Builtins.i32 | TypeId.Builtins.u32 => pyInt
+          case TypeId.Builtins.i08                       => pyI08
+          case TypeId.Builtins.i16                       => pyI16
+          case TypeId.Builtins.i32                       => pyI32
+          case TypeId.Builtins.u08                       => pyU08
+          case TypeId.Builtins.u16                       => pyU16
+          case TypeId.Builtins.u32                       => pyU32
           case TypeId.Builtins.i64                       => pyI64
           case TypeId.Builtins.u64                       => pyU64
           case TypeId.Builtins.f32                       => pyFloat
