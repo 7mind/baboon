@@ -144,6 +144,11 @@ let package = Package(
             path: "Sources/MyLspM33"
         ),
         .target(
+            name: "MyOkIntrange",
+            dependencies: ["BaboonRuntime"],
+            path: "Sources/MyOkIntrange"
+        ),
+        .target(
             name: "MyOkM28U64key",
             dependencies: ["BaboonRuntime"],
             path: "Sources/MyOkM28U64key"
@@ -368,6 +373,11 @@ let package = Package(
             name: "MyLspM33Tests",
             dependencies: ["BaboonRuntime", "MyLspM33"],
             path: "Tests/BaboonTests/MyLspM33"
+        ),
+        .testTarget(
+            name: "MyOkIntrangeTests",
+            dependencies: ["BaboonRuntime", "MyOkIntrange"],
+            path: "Tests/BaboonTests/MyOkIntrange"
         ),
         .testTarget(
             name: "MyOkM28U64keyTests",
