@@ -1,6 +1,7 @@
 package baboon.runtime.shared {
 
   import java.math.{BigDecimal, BigInteger}
+  import java.nio.ByteBuffer
   import java.nio.charset.StandardCharsets
   import java.time.format.{DateTimeFormatter, DateTimeFormatterBuilder}
   import java.time.{Instant, OffsetDateTime, ZoneOffset}
@@ -97,25 +98,8 @@ package baboon.runtime.shared {
       // Bytes 8-15 (Data4) are already in the correct order (big-endian)
 
       // Now construct UUID from the corrected big-endian bytes
-      val msb = ((bytes(0) & 0xFFL) << 56) |
-        ((bytes(1) & 0xFFL) << 48) |
-        ((bytes(2) & 0xFFL) << 40) |
-        ((bytes(3) & 0xFFL) << 32) |
-        ((bytes(4) & 0xFFL) << 24) |
-        ((bytes(5) & 0xFFL) << 16) |
-        ((bytes(6) & 0xFFL) << 8) |
-        (bytes(7) & 0xFFL)
-
-      val lsb = ((bytes(8) & 0xFFL) << 56) |
-        ((bytes(9) & 0xFFL) << 48) |
-        ((bytes(10) & 0xFFL) << 40) |
-        ((bytes(11) & 0xFFL) << 32) |
-        ((bytes(12) & 0xFFL) << 24) |
-        ((bytes(13) & 0xFFL) << 16) |
-        ((bytes(14) & 0xFFL) << 8) |
-        (bytes(15) & 0xFFL)
-
-      new UUID(msb, lsb)
+      val bb = ByteBuffer.wrap(bytes)
+      new UUID(bb.getLong(), bb.getLong())
     }
     def writeUid(fakeWriter: LEDataOutputStream, v: UUID): Unit = {
       // Convert Java UUID (big-endian) to .NET GUID format (mixed-endian)
@@ -123,23 +107,7 @@ package baboon.runtime.shared {
       val lsb = v.getLeastSignificantBits
 
       // Extract bytes in big-endian order
-      val bytes = new Array[Byte](16)
-      bytes(0)  = ((msb >> 56) & 0xFF).toByte
-      bytes(1)  = ((msb >> 48) & 0xFF).toByte
-      bytes(2)  = ((msb >> 40) & 0xFF).toByte
-      bytes(3)  = ((msb >> 32) & 0xFF).toByte
-      bytes(4)  = ((msb >> 24) & 0xFF).toByte
-      bytes(5)  = ((msb >> 16) & 0xFF).toByte
-      bytes(6)  = ((msb >> 8) & 0xFF).toByte
-      bytes(7)  = (msb & 0xFF).toByte
-      bytes(8)  = ((lsb >> 56) & 0xFF).toByte
-      bytes(9)  = ((lsb >> 48) & 0xFF).toByte
-      bytes(10) = ((lsb >> 40) & 0xFF).toByte
-      bytes(11) = ((lsb >> 32) & 0xFF).toByte
-      bytes(12) = ((lsb >> 24) & 0xFF).toByte
-      bytes(13) = ((lsb >> 16) & 0xFF).toByte
-      bytes(14) = ((lsb >> 8) & 0xFF).toByte
-      bytes(15) = (lsb & 0xFF).toByte
+      val bytes = ByteBuffer.allocate(16).putLong(msb).putLong(lsb).array()
 
       // Convert to .NET GUID byte order by reversing the first 3 fields
       // Reverse bytes 0-3 (Data1 - 4 bytes)

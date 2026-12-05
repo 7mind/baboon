@@ -395,16 +395,10 @@ class RsUEBACodecGenerator(
           case TypeId.Builtins.tsu   => q"crate::baboon_runtime::bin_tools::read_timestamp_utc(reader)?"
           case TypeId.Builtins.tso   => q"crate::baboon_runtime::bin_tools::read_timestamp_offset(reader)?"
           case u: TypeId.User =>
-            domain.defs.meta.nodes(u) match {
-              case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                f.bindings.get(BaboonLang.Rust) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkDecoder(aliasedRef)
-                  case _ =>
-                    val tpe = domainTypes.asRsType(u)
-                    q"${tpe.asName}::decode_ueba(ctx, reader)?"
-                }
-              case _ =>
+            BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Rust) match {
+              case Some(aliasedRef) =>
+                mkDecoder(aliasedRef)
+              case None =>
                 val tpe = domainTypes.asRsType(u)
                 q"${tpe.asName}::decode_ueba(ctx, reader)?"
             }

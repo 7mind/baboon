@@ -213,21 +213,6 @@ fn mux_tools_list_returns_union_in_registration_then_declaration_order() {
 }
 
 #[test]
-fn mux_union_is_not_interleaved_negative_control() {
-    // DELIBERATE-NEGATIVE-CONTROL: proves the ordering assertion is live.
-    let resp = list(&make_muxer());
-    let tools = resp["result"]["tools"].as_array().unwrap();
-    let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    let interleaved = [
-        "UserService_createUser",
-        "OrderService_placeOrder",
-        "UserService_getUser",
-        "OrderService_cancelOrder",
-    ];
-    assert_ne!(names.as_slice(), &interleaved, "union must NOT be interleaved");
-}
-
-#[test]
 fn mux_union_carries_each_tool_input_schema() {
     // Each union entry must keep the inputSchema the per-service server emitted.
     let resp = list(&make_muxer());

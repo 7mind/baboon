@@ -1,6 +1,5 @@
 package io.septimalmind.baboon.tests
 
-import distage.plugins.PluginBase
 import io.septimalmind.baboon.*
 import io.septimalmind.baboon.CompilerTarget.CSTarget
 import io.septimalmind.baboon.parser.model.FSPath
@@ -8,10 +7,8 @@ import io.septimalmind.baboon.parser.model.issues.BaboonIssue
 import io.septimalmind.baboon.tests.BaboonTest.BaboonTestModule
 import io.septimalmind.baboon.translator.BaboonAbstractTranslator
 import io.septimalmind.baboon.typer.model.BaboonFamily
-import izumi.distage.plugins.PluginConfig
 import izumi.distage.testkit.model.TestConfig
 import izumi.functional.bio.Error2
-import izumi.functional.bio.unsafe.UnsafeInstances
 import izumi.fundamentals.collections.nonempty.{NEList, NEString}
 import izumi.fundamentals.platform.files.IzFiles
 import izumi.fundamentals.platform.resources.IzResources
@@ -75,27 +72,10 @@ abstract class CSharpMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: BaboonT
     ),
   )
 
-  private def moduleFor(target: CSTarget): distage.Module = {
-    val baseModule =
-      new BaboonModuleJvm[Either](
-        CompilerOptions(
-          debug                    = false,
-          individualInputs         = Set.empty,
-          directoryInputs          = Set(FSPath.parse(NEString.unsafeFrom("./baboon-compiler/src/test/resources/mcp-stub-ok"))),
-          metaWriteEvolutionJsonTo = None,
-          lockfile                 = Some(FSPath.parse(NEString.unsafeFrom("./target/baboon.lock"))),
-          emitOnly                 = None,
-          targets                  = Seq(target),
-        ),
-        UnsafeInstances.Lawless_ParallelErrorAccumulatingOpsEither,
-      )
-    baseModule overriddenBy new BaboonJvmCSModule[Either](target)
+  override protected def config: TestConfig = {
+    val target = csTarget(mcp = true)
+    translatorConfig(target, new BaboonJvmCSModule[Either](target), modelDir = "./baboon-compiler/src/test/resources/mcp-stub-ok")
   }
-
-  override protected def config: TestConfig = super.config.copy(
-    pluginConfig = PluginConfig.const(moduleFor(csTarget(mcp = true)).morph[PluginBase]),
-    activation   = super.config.activation + BaboonModeAxis.Compiler,
-  )
 
   private def loadStubFamily(loader: BaboonLoader[F]): F[NEList[BaboonIssue], BaboonFamily] = {
     val root = IzResources
@@ -109,14 +89,6 @@ abstract class CSharpMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: BaboonT
       else List(root)
     loader.load(baboons)
   }
-
-  private val expectedToolNames = List(
-    "McpTools_listCollections",
-    "McpTools_submitComposite",
-    "McpTools_processShape",
-    "McpTools_pagePoints",
-    "McpTools_ping",
-  )
 
   "C# MCP server generator (mcp-stub-ok fixture)" should {
 
@@ -163,9 +135,7 @@ abstract class CSharpMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: BaboonT
           )
 
           // Tool registry: all 5 tool names present, in declaration order, mapped to methodName.
-          expectedToolNames.foreach(n => assert(server.contains(s""""$n""""), s"tool name $n missing:\n$server"))
-          val nameOrder = expectedToolNames.map(n => server.indexOf(s""""$n""""))
-          assert(nameOrder == nameOrder.sorted && nameOrder.forall(_ >= 0), s"tool names not in declaration order: $nameOrder")
+          McpServerEmissionChecks.assertToolsInDeclarationOrder(server, n => s""""$n"""")
           // Tool entries map to BaboonMethodId with verbatim lowercase wire names.
           assert(
             server.contains("""new Baboon.Runtime.Shared.BaboonMethodId("McpTools", "ping")"""),

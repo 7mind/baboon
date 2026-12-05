@@ -75,6 +75,29 @@ abstract class BaboonTest[F[+_, +_]: TagKK: BaboonTestModule] extends Spec2[F]()
     activation = super.config.activation + BaboonModeAxis.Compiler,
   )
 
+  protected def translatorConfig(
+    target: CompilerTarget,
+    translator: distage.Module,
+    modelDir: String         = "./baboon-compiler/src/test/resources/baboon",
+    lockfile: Option[String] = Some("./target/baboon.lock"),
+  ): TestConfig = super.config.copy(
+    pluginConfig = PluginConfig.const(
+      (new BaboonModuleJvm[Either](
+        CompilerOptions(
+          debug                    = false,
+          individualInputs         = Set.empty,
+          directoryInputs          = Set(FSPath.parse(NEString.unsafeFrom(modelDir))),
+          metaWriteEvolutionJsonTo = None,
+          lockfile                 = lockfile.map(p => FSPath.parse(NEString.unsafeFrom(p))),
+          emitOnly                 = None,
+          targets                  = Seq(target),
+        ),
+        UnsafeInstances.Lawless_ParallelErrorAccumulatingOpsEither,
+      ) overriddenBy translator).morph[PluginBase]
+    ),
+    activation = super.config.activation + BaboonModeAxis.Compiler,
+  )
+
   def loadPkg(loader: BaboonLoader[F]): F[NEList[BaboonIssue], BaboonFamily] = {
     val root = IzResources
       .getPath("baboon/pkg0")

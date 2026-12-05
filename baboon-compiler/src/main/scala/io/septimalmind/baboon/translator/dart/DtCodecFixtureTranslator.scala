@@ -11,7 +11,6 @@ import io.septimalmind.baboon.translator.DomainEnquiries
 
 trait DtCodecFixtureTranslator {
   def translate(definition: DomainMember.User): Option[TextTree[DtValue]]
-  def fixtureTpe(definition: DomainMember.User): Option[TextTree[DtValue]]
 }
 
 object DtCodecFixtureTranslator {
@@ -44,27 +43,6 @@ object DtCodecFixtureTranslator {
         case _: Typedef.Enum                                                    => None
         case _: Typedef.Foreign                                                 => None
         case _: Typedef.Service                                                 => None
-      }
-    }
-
-    override def fixtureTpe(definition: DomainMember.User): Option[TextTree[DtValue]] = {
-      defnFixtureId(definition)
-    }
-
-    private def defnFixtureId(definition: DomainMember): Option[TextTree[DtValue]] = {
-      definition match {
-        case _: DomainMember.Builtin => None
-        case u: DomainMember.User =>
-          u.defn match {
-            case _ if domainEnquiries.hasForeignType(u, BaboonLang.Dart) => None
-            case _ if domainEnquiries.isRecursiveTypedef(u)              => None
-            case _: Typedef.Contract                                       => None
-            case _: Typedef.Enum                                           => None
-            case _: Typedef.Foreign                                        => None
-            case _: Typedef.Service                                        => None
-            case dto: Typedef.Dto                                          => Some(fixtureTpeName(dto.id))
-            case adt: Typedef.Adt                                          => Some(fixtureTpeName(adt.id))
-          }
       }
     }
 

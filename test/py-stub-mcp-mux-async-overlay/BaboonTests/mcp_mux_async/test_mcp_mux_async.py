@@ -213,19 +213,6 @@ class Test1ToolsList(unittest.TestCase):
 
         _run(_body())
 
-    def test_negative_control_union_not_interleaved(self):
-        async def _body():
-            tools, *_ = await _init_and_list()
-            names = [t["name"] for t in tools]
-            self.assertNotEqual(names, [
-                "UserService_createUser",
-                "OrderService_placeOrder",
-                "UserService_getUser",
-                "OrderService_cancelOrder",
-            ], "Interleaved order must not match")
-
-        _run(_body())
-
 
 # ---------------------------------------------------------------------------
 # Test 2: tools/call routes to the correct owning service (awaited)

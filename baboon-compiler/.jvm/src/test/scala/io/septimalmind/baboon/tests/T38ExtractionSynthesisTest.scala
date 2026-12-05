@@ -41,9 +41,7 @@ abstract class T38ExtractionSynthesisTestBase[F[+_, +_]: Error2: TagKK: BaboonTe
     name: String = "t38-extraction-test.baboon",
   ): F[Nothing, Either[NEList[BaboonIssue], Domain]] = {
     val input = makeInput(name, content)
-    parser.parse(input).flatMap(typer.process).map(Right(_): Either[NEList[BaboonIssue], Domain]).catchAll {
-      errs => F.pure(Left(errs): Either[NEList[BaboonIssue], Domain])
-    }
+    F.attempt(parser.parse(input).flatMap(typer.process))
   }
 
   private def typerIssues(issues: NEList[BaboonIssue]): List[TyperIssue] =

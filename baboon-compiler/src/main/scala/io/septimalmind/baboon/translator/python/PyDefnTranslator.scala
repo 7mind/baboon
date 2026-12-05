@@ -60,24 +60,15 @@ object PyDefnTranslator {
     pyTreeTools: PyTreeTools,
   ) extends PyDefnTranslator[F] {
     override def translate(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslate(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslate(defn)
     }
 
     override def translateFixtures(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateFixtures(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateFixtures(defn)
     }
 
     override def translateTests(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateTests(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateTests(defn)
     }
 
     private def doTranslateTests(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -613,25 +604,11 @@ object PyDefnTranslator {
     //   - `__repr__(self) -> str` method on the dataclass
     //   - sibling `<TypeName>Codec` class with `@staticmethod parse_repr` (Q-FU-4)
     //   - snake_case method names per PEP 8
-    private def signedTypeNamePy(tpe: TypeRef): String = tpe match {
-      case TypeRef.Scalar(TypeId.Builtins.i08) => "i08"
-      case TypeRef.Scalar(TypeId.Builtins.i16) => "i16"
-      case TypeRef.Scalar(TypeId.Builtins.i32) => "i32"
-      case other                               => throw new IllegalStateException(s"signedTypeNamePy on non-signed-int: $other")
-    }
-
     private def signedRangeCheckPy(tpe: TypeRef, varName: String): String = tpe match {
       case TypeRef.Scalar(TypeId.Builtins.i08) => s"-128 <= $varName <= 127"
       case TypeRef.Scalar(TypeId.Builtins.i16) => s"-32768 <= $varName <= 32767"
       case TypeRef.Scalar(TypeId.Builtins.i32) => s"-2147483648 <= $varName <= 2147483647"
       case other                               => throw new IllegalStateException(s"signedRangeCheckPy on non-signed-int: $other")
-    }
-
-    private def unsignedSmallTypeNamePy(tpe: TypeRef): String = tpe match {
-      case TypeRef.Scalar(TypeId.Builtins.u08) => "u08"
-      case TypeRef.Scalar(TypeId.Builtins.u16) => "u16"
-      case TypeRef.Scalar(TypeId.Builtins.u32) => "u32"
-      case other                               => throw new IllegalStateException(s"unsignedSmallTypeNamePy on non-u08/u16/u32: $other")
     }
 
     private def unsignedSmallRangeCheckPy(tpe: TypeRef, varName: String): String = tpe match {
@@ -711,7 +688,7 @@ object PyDefnTranslator {
                  |    return $resVar
                  |$valVar = $resVar.value""".stripMargin
             case IdentifierFieldKind.SignedInt =>
-              val typeName   = signedTypeNamePy(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val parsedVar  = s"${srcFieldName}_n"
               val rangeCheck = signedRangeCheckPy(f.tpe, parsedVar)
               q"""$rawVar = cursor.read_until_structural()
@@ -737,7 +714,7 @@ object PyDefnTranslator {
                  |except ValueError:
                  |    return $baboonLeftType(f"could not parse i64 for field $srcFieldName: {$rawVar}")""".stripMargin
             case IdentifierFieldKind.UnsignedSmallInt =>
-              val typeName   = unsignedSmallTypeNamePy(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val parsedVar  = s"${srcFieldName}_n"
               val rangeCheck = unsignedSmallRangeCheckPy(f.tpe, parsedVar)
               q"""$rawVar = cursor.read_until_structural()

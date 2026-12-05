@@ -121,27 +121,10 @@ abstract class CSharpMcpDescriptionEscapingTestBase[F[+_, +_]: Error2: TagKK: Ba
     ),
   )
 
-  private def moduleFor: distage.Module = {
-    val baseModule =
-      new BaboonModuleJvm[Either](
-        CompilerOptions(
-          debug                    = false,
-          individualInputs         = Set.empty,
-          directoryInputs          = Set(FSPath.parse(NEString.unsafeFrom("./baboon-compiler/src/test/resources/mcp-stub-ok"))),
-          metaWriteEvolutionJsonTo = None,
-          lockfile                 = Some(FSPath.parse(NEString.unsafeFrom("./target/baboon.lock"))),
-          emitOnly                 = None,
-          targets                  = Seq(csTarget),
-        ),
-        UnsafeInstances.Lawless_ParallelErrorAccumulatingOpsEither,
-      )
-    baseModule overriddenBy new BaboonJvmCSModule[Either](csTarget)
+  override protected def config: TestConfig = {
+    val target = csTarget
+    translatorConfig(target, new BaboonJvmCSModule[Either](target), modelDir = "./baboon-compiler/src/test/resources/mcp-stub-ok")
   }
-
-  override protected def config: TestConfig = super.config.copy(
-    pluginConfig = PluginConfig.const(moduleFor.morph[PluginBase]),
-    activation   = super.config.activation + BaboonModeAxis.Compiler,
-  )
 
   private def loadStubFamily(loader: BaboonLoader[F]): F[NEList[BaboonIssue], BaboonFamily] = {
     val root = IzResources

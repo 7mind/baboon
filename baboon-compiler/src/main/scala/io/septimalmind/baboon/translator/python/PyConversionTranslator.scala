@@ -272,25 +272,14 @@ final class PyConversionTranslator[F[+_, +_]: Error2](
   private def swapCollType(fieldRef: TextTree[PyValue], op: FieldOp.SwapCollectionType): TextTree[PyValue] = {
     val TypeRef.Constructor(oldId, oldArgs) = op.oldTpe
     val TypeRef.Constructor(newId, newArgs) = op.newTpe
-    val tmp                                 = q"v"
 
     (oldId, newId) match {
       case (TypeId.Builtins.opt, TypeId.Builtins.lst) =>
         q"[] if $fieldRef is None else [${transfer(newArgs.head, fieldRef, Some(oldArgs.head))}]"
       case (TypeId.Builtins.opt, TypeId.Builtins.set) =>
         q"$pySet() if $fieldRef is None else {${transfer(newArgs.head, fieldRef, Some(oldArgs.head))}}"
-      case (TypeId.Builtins.opt, TypeId.Builtins.opt) =>
-        q"None if $fieldRef is None else ${transfer(newArgs.head, fieldRef, Some(oldArgs.head))}"
-
-      case (TypeId.Builtins.lst | TypeId.Builtins.set, TypeId.Builtins.lst | TypeId.Builtins.set) =>
-        mapCollection(newId, fieldRef, transfer(newArgs.head, tmp, Some(oldArgs.head)))
-
-      case (TypeId.Builtins.map, TypeId.Builtins.map) =>
-        val keyRef = q"k"
-        val valRef = q"v"
-        q"{${transfer(newArgs.head, keyRef, Some(oldArgs.head))}: ${transfer(newArgs.last, valRef, Some(oldArgs.last))} for k,v in $fieldRef.items()}"
       case _ =>
-        throw new IllegalStateException("Unsupported collection swap")
+        transfer(op.newTpe, fieldRef, Some(op.oldTpe))
     }
   }
 

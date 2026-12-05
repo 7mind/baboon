@@ -52,17 +52,20 @@ object BaboonEnquiries {
     }
   }
 
+  def baboonAlias(member: DomainMember, lang: BaboonLang): Option[TypeRef] = {
+    member match {
+      case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
+        f.bindings.get(lang).collect { case Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef)) => aliasedRef }
+      case _ => None
+    }
+  }
+
   def resolveBaboonRef(tpe: TypeRef, domain: Domain, lang: BaboonLang): TypeRef = {
     tpe match {
       case TypeRef.Scalar(id: TypeId.User) =>
-        domain.defs.meta.nodes.get(id) match {
-          case Some(DomainMember.User(_, f: Typedef.Foreign, _, _)) =>
-            f.bindings.get(lang) match {
-              case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                resolveBaboonRef(aliasedRef, domain, lang)
-              case _ => tpe
-            }
-          case _ => tpe
+        domain.defs.meta.nodes.get(id).flatMap(baboonAlias(_, lang)) match {
+          case Some(aliasedRef) => resolveBaboonRef(aliasedRef, domain, lang)
+          case None             => tpe
         }
       case TypeRef.Constructor(id, args) =>
         TypeRef.Constructor(id, args.map(a => resolveBaboonRef(a, domain, lang)))

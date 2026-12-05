@@ -1,11 +1,11 @@
-// PR-26.2 (M26) — Kotlin KMP mirror of KeyCodecHostLastWinsTest (kt-stub).
+// PR-26.2 (M26) — KeyCodec Host last-wins concurrency contract regression test.
 //
 // Asserts FStr_KeyCodecHost.register(impl) overwrites the previously registered
-// impl (last-wins). Kotlin (incl. KMP) used a `@Volatile var` mutable singleton
+// impl (last-wins). Kotlin (incl. KMP) already used a `@Volatile var` mutable singleton
 // pre-PR-26.2; this test pins that behavior across future refactors.
 //
 // Generated symbols are produced by mdl :test-gen-regular-adt under
-// target/test-regular/kt-stub-kmp/.
+// target/test-regular/kt-stub{,-kmp}/.
 package runtime
 
 import baboon.runtime.shared.BaboonCodecContext

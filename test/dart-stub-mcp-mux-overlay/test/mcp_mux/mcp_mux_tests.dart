@@ -184,29 +184,6 @@ void main() {
       expect(names, equals(_expectedUnion),
           reason: 'tools/list MUST return union in registration-then-declaration order');
     });
-
-    test('negativeControl_notInterleavedOrder', () {
-      // Proves the ordering assertion is live: a wrong interleaved order must NOT match.
-      final mux = _makeMuxer();
-      final session = _initedSession(mux);
-
-      final resp = _send(mux, session, JsonRpcRequest(2, 'tools/list', null));
-      final result = resp.result as Map<String, dynamic>;
-      final names = (result['tools'] as List)
-          .map((e) => (e as Map<String, dynamic>)['name'] as String)
-          .toList();
-
-      // DELIBERATE-NEGATIVE-CONTROL: interleaved order must NOT match.
-      final interleavedOrder = [
-        'UserService_createUser',
-        'OrderService_placeOrder',
-        'UserService_getUser',
-        'OrderService_cancelOrder',
-      ];
-      if (names.toString() == interleavedOrder.toString()) {
-        fail('NEGATIVE CONTROL FAILED: tools were in interleaved order, ordering assertion is not live');
-      }
-    });
   });
 
   // ---------------------------------------------------------------------------

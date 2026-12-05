@@ -1,10 +1,7 @@
 // NOTE: This test references generated DTO/codec symbols (my.ok.Inner, my.ok.BaboonMetadata, ...)
-// which are copied/generated into this stub only by `mdl :build :test-gen-regular-adt`
-// (rsync + codegen into target/test-regular/kt-stub-kmp/). Running `gradle test` directly from
+// which are copied/generated into the stubs only by `mdl :build :test-gen-regular-adt`
+// (rsync + codegen into target/test-regular/kt-stub{,-kmp}/). Running `gradle test` directly from
 // the source tree may fail with missing symbols; run the test suite from the codegen'd copy.
-//
-// Mirrored from test/kt-stub/src/test/kotlin/runtime/BaboonExtTest.kt for KMP parity.
-// No I/O adaptation needed — BaboonExt helpers are pure value computations.
 package runtime
 
 import baboon.runtime.shared.BaboonDomainVersion

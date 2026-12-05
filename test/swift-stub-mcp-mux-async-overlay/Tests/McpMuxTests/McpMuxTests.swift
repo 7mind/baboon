@@ -136,18 +136,6 @@ final class McpMuxTests: XCTestCase {
         }
     }
 
-    func test1_negativeControl_unionIsNotInterleaved() async {
-        let (tools, _) = await listedTools(makeMuxer())
-        let names = tools.map { $0["name"] as! String }
-        let interleaved = [
-            "UserService_createUser",
-            "OrderService_placeOrder",
-            "UserService_getUser",
-            "OrderService_cancelOrder",
-        ]
-        XCTAssertNotEqual(names, interleaved, "interleaved ordering must NOT match the actual union")
-    }
-
     // =======================================================================
     // Test 2 — tools/call routes to the correct owning service
     // =======================================================================

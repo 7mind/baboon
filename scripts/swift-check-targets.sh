@@ -20,10 +20,16 @@ fi
 
 unclaimed=0
 for root in Sources Tests/BaboonTests; do
+  # The manifest helper whose first argument claims a directory of this root.
+  case "$root" in
+    Sources) helper=mod ;;
+    *) helper=tests ;;
+  esac
   for dir in "$SWIFT_PROJECT_DIR/$root"/*/; do
     [[ -d "$dir" ]] || continue
-    target_path="$root/$(basename "$dir")"
-    if ! grep -qF "path: \"$target_path\"" "$MANIFEST"; then
+    name="$(basename "$dir")"
+    target_path="$root/$name"
+    if ! grep -qF "path: \"$target_path\"" "$MANIFEST" && ! grep -qF "$helper(\"$name\"" "$MANIFEST"; then
       echo "No target in $MANIFEST has path \"$target_path\"" >&2
       unclaimed=1
     fi

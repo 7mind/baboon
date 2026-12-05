@@ -315,30 +315,8 @@ class JvConversionTranslator[F[+_, +_]: Error2](
         q"""$fieldRef.map(e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)}).stream().toList()"""
       case (TypeId.Builtins.opt, TypeId.Builtins.set) =>
         q"""$fieldRef.map(e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)}).stream().collect(java.util.stream.Collectors.toSet())"""
-      case (TypeId.Builtins.opt, TypeId.Builtins.opt) =>
-        q"""$fieldRef.map(e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)})"""
-
-      case (TypeId.Builtins.lst, TypeId.Builtins.lst) =>
-        q"""$fieldRef.stream().map(e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)}).toList()"""
-      case (TypeId.Builtins.lst, TypeId.Builtins.set) =>
-        q"""$fieldRef.stream().map(e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)}).collect(java.util.stream.Collectors.toSet())"""
-
-      case (TypeId.Builtins.set, TypeId.Builtins.lst) =>
-        q"""$fieldRef.stream().map(e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)}).toList()"""
-      case (TypeId.Builtins.set, TypeId.Builtins.set) =>
-        q"""$fieldRef.stream().map(e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)}).collect(java.util.stream.Collectors.toSet())"""
-
-      case (TypeId.Builtins.map, TypeId.Builtins.map) =>
-        val kv = q"entry.getKey()"
-        val vv = q"entry.getValue()"
-        q"""$fieldRef.entrySet().stream().collect(java.util.stream.Collectors.toMap(entry -> ${transfer(newArgs.head, kv, 1, oldArgs.head)}, entry -> ${transfer(
-            newArgs.last,
-            vv,
-            1,
-            oldArgs.last,
-          )}))"""
       case _ =>
-        throw new IllegalStateException("Unsupported collection swap")
+        transfer(op.newTpe, fieldRef, 1, op.oldTpe)
     }
   }
 }

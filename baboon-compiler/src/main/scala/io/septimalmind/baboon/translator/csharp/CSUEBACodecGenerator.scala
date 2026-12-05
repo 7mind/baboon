@@ -420,15 +420,10 @@ class CSUEBACodecGenerator(
           case s: TypeId.BuiltinScalar =>
             CSScalarCodecEmitter.uebaDecode(s, wref)
           case u: TypeId.User =>
-            domain.defs.meta.nodes(u) match {
-              case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                f.bindings.get(BaboonLang.Cs) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkDecoder(aliasedRef, wref, codecArgs)
-                  case _ =>
-                    q"""${codecName(u)}.Instance.Decode(ctx, $wref)"""
-                }
-              case _ =>
+            BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Cs) match {
+              case Some(aliasedRef) =>
+                mkDecoder(aliasedRef, wref, codecArgs)
+              case None =>
                 q"""${codecName(u)}.Instance.Decode(ctx, $wref)"""
             }
         }
@@ -469,15 +464,10 @@ class CSUEBACodecGenerator(
           case s: TypeId.BuiltinScalar =>
             CSScalarCodecEmitter.uebaEncode(s, wref, ref)
           case u: TypeId.User =>
-            domain.defs.meta.nodes(u) match {
-              case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                f.bindings.get(BaboonLang.Cs) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkEncoder(aliasedRef, ref, wref, codecArgs)
-                  case _ =>
-                    q"""${codecName(u)}.Instance.Encode(ctx, $wref, $ref)"""
-                }
-              case _ =>
+            BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Cs) match {
+              case Some(aliasedRef) =>
+                mkEncoder(aliasedRef, ref, wref, codecArgs)
+              case None =>
                 q"""${codecName(u)}.Instance.Encode(ctx, $wref, $ref)"""
             }
         }

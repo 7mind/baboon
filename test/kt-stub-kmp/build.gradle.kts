@@ -45,6 +45,12 @@ sourceSets {
     test {
         kotlin {
             srcDir("src/test/kotlin/generated-tests")
+            // Runtime tests that need no KMP adaptation live once, in the JVM stub; both stubs are
+            // always copied side by side into the same test directory (.mdl/defs/tests.md).
+            // Gradle skips a missing source directory silently, which would drop these tests.
+            val sharedRuntimeTests = file("../kt-stub/src/test/kotlin/runtime/shared")
+            require(sharedRuntimeTests.isDirectory) { "Shared runtime tests are missing: $sharedRuntimeTests" }
+            srcDir(sharedRuntimeTests)
         }
     }
 }

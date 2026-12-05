@@ -375,16 +375,10 @@ class ScUEBACodecGenerator(
         id match {
           case s: TypeId.BuiltinScalar => ScScalarCodecEmitter.uebaDecode(s, q"wire")
           case u: TypeId.User =>
-            domain.defs.meta.nodes(u) match {
-              case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                f.bindings.get(BaboonLang.Scala) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkDecoder(aliasedRef)
-                  case _ =>
-                    val targetTpe = codecName(domainTypes.toScTypeRefKeepForeigns(u))
-                    q"""$targetTpe.instance.decode(ctx, wire).toTry.get"""
-                }
-              case _ =>
+            BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Scala) match {
+              case Some(aliasedRef) =>
+                mkDecoder(aliasedRef)
+              case None =>
                 val targetTpe = codecName(domainTypes.toScTypeRefKeepForeigns(u))
                 q"""$targetTpe.instance.decode(ctx, wire).toTry.get"""
             }
@@ -422,16 +416,10 @@ class ScUEBACodecGenerator(
         id match {
           case s: TypeId.BuiltinScalar => ScScalarCodecEmitter.uebaEncode(s, wref, ref)
           case u: TypeId.User =>
-            domain.defs.meta.nodes(u) match {
-              case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                f.bindings.get(BaboonLang.Scala) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkEncoder(aliasedRef, ref, wref)
-                  case _ =>
-                    val targetTpe = codecName(domainTypes.toScTypeRefKeepForeigns(u))
-                    q"""$targetTpe.instance.encode(ctx, $wref, $ref)"""
-                }
-              case _ =>
+            BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Scala) match {
+              case Some(aliasedRef) =>
+                mkEncoder(aliasedRef, ref, wref)
+              case None =>
                 val targetTpe = codecName(domainTypes.toScTypeRefKeepForeigns(u))
                 q"""$targetTpe.instance.encode(ctx, $wref, $ref)"""
             }

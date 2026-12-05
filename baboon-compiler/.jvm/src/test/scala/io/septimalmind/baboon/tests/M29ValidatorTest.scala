@@ -48,9 +48,7 @@ abstract class M29ValidatorTestBase[F[+_, +_]: Error2: TagKK: BaboonTestModule] 
     name: String = "m29-validator-test.baboon",
   ): F[Nothing, Either[NEList[BaboonIssue], Domain]] = {
     val input = makeInput(name, content)
-    parser.parse(input).flatMap(typer.process).map(Right(_): Either[NEList[BaboonIssue], Domain]).catchAll {
-      errs => F.pure(Left(errs): Either[NEList[BaboonIssue], Domain])
-    }
+    F.attempt(parser.parse(input).flatMap(typer.process))
   }
 
   private def typerIssues(issues: NEList[BaboonIssue]): List[TyperIssue] =

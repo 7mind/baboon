@@ -61,28 +61,10 @@ abstract class IdentifierKotlinEmissionTestBase[F[+_, +_]: Error2: TagKK: Baboon
     ),
   )
 
-  private def buildModule(target: KtTarget): distage.Module = {
-    val baseModule: distage.Module =
-      new BaboonModuleJvm[Either](
-        CompilerOptions(
-          debug                    = false,
-          individualInputs         = Set.empty,
-          directoryInputs          = Set(FSPath.parse(NEString.unsafeFrom("./baboon-compiler/src/test/resources/baboon"))),
-          metaWriteEvolutionJsonTo = None,
-          lockfile                 = Some(FSPath.parse(NEString.unsafeFrom("./target/baboon.lock"))),
-          emitOnly                 = None,
-          targets                  = Seq(target),
-        ),
-        UnsafeInstances.Lawless_ParallelErrorAccumulatingOpsEither,
-      )
-    val translatorModule: distage.Module = new BaboonJvmKtModule[Either](target)
-    baseModule overriddenBy translatorModule
+  override protected def config: TestConfig = {
+    val target = ktTarget(multiplatform = false)
+    translatorConfig(target, new BaboonJvmKtModule[Either](target))
   }
-
-  override protected def config: TestConfig = super.config.copy(
-    pluginConfig = PluginConfig.const(buildModule(ktTarget(multiplatform = false)).morph[PluginBase]),
-    activation   = super.config.activation + BaboonModeAxis.Compiler,
-  )
 
   private def loadIdentifierFamily(loader: BaboonLoader[F]): F[NEList[BaboonIssue], BaboonFamily] = {
     val root = IzResources

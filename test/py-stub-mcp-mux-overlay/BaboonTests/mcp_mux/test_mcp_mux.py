@@ -206,17 +206,6 @@ class Test1ToolsList(unittest.TestCase):
         names = [t["name"] for t in tools]
         self.assertEqual(names, EXPECTED_UNION, "Tool names must be in registration-then-declaration order")
 
-    def test_negative_control_union_not_interleaved(self):
-        # Proves the ordering assertion is live: a wrong order fails.
-        tools, *_ = _init_and_list()
-        names = [t["name"] for t in tools]
-        self.assertNotEqual(names, [
-            "UserService_createUser",
-            "OrderService_placeOrder",
-            "UserService_getUser",
-            "OrderService_cancelOrder",
-        ], "Interleaved order must not match")
-
 
 # ---------------------------------------------------------------------------
 # Test 2: tools/call routes to the correct owning service

@@ -336,16 +336,10 @@ class CSJsonCodecGenerator(
           case b: TypeId.BuiltinScalar =>
             CSScalarCodecEmitter.jsonEncode(b, ref, CSScalarCodecEmitter.JsonBooleanFormat.BooleanValue)
           case u: TypeId.User =>
-            domain.defs.meta.nodes(u) match {
-              case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                f.bindings.get(BaboonLang.Cs) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkEncoder(aliasedRef, ref, codecArgs)
-                  case _ =>
-                    val targetTpe = codecName(u)
-                    q"""$targetTpe.Instance.Encode(ctx, $ref)"""
-                }
-              case _ =>
+            BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Cs) match {
+              case Some(aliasedRef) =>
+                mkEncoder(aliasedRef, ref, codecArgs)
+              case None =>
                 val targetTpe = codecName(u)
                 q"""$targetTpe.Instance.Encode(ctx, $ref)"""
             }
@@ -450,15 +444,10 @@ class CSJsonCodecGenerator(
         mkReader(bs)
 
       case TypeRef.Scalar(u: TypeId.User) =>
-        domain.defs.meta.nodes(u) match {
-          case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-            f.bindings.get(BaboonLang.Cs) match {
-              case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                mkDecoder(aliasedRef, ref, codecArgs)
-              case _ =>
-                q"""${codecName(u)}.Instance.Decode(ctx, $ref!)"""
-            }
-          case _ =>
+        BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Cs) match {
+          case Some(aliasedRef) =>
+            mkDecoder(aliasedRef, ref, codecArgs)
+          case None =>
             q"""${codecName(u)}.Instance.Decode(ctx, $ref!)"""
         }
 

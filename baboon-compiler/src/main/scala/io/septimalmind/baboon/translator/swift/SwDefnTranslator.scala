@@ -68,10 +68,7 @@ object SwDefnTranslator {
     }
 
     override def translate(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslate(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslate(defn)
     }
 
     private def doTranslate(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -116,10 +113,7 @@ object SwDefnTranslator {
     }
 
     override def translateFixtures(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateFixtures(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateFixtures(defn)
     }
 
     private def doTranslateFixtures(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -138,10 +132,7 @@ object SwDefnTranslator {
     }
 
     override def translateTests(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateTest(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateTest(defn)
     }
 
     private def doTranslateTest(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -543,14 +534,6 @@ object SwDefnTranslator {
     }
 
     // ----- Identifier toString + parseRepr emission (PR-57c) -----
-    private def signedTypeName(tpe: TypeRef): String = tpe match {
-      case TypeRef.Scalar(TypeId.Builtins.i08) => "i08"
-      case TypeRef.Scalar(TypeId.Builtins.i16) => "i16"
-      case TypeRef.Scalar(TypeId.Builtins.i32) => "i32"
-      case TypeRef.Scalar(TypeId.Builtins.i64) => "i64"
-      case other                               => throw new IllegalStateException(s"signedTypeName on non-signed-int: $other")
-    }
-
     private def signedRangeCheck(tpe: TypeRef, varName: String): String = tpe match {
       case TypeRef.Scalar(TypeId.Builtins.i08) => s"$varName >= -128 && $varName <= 127"
       case TypeRef.Scalar(TypeId.Builtins.i16) => s"$varName >= -32768 && $varName <= 32767"
@@ -565,13 +548,6 @@ object SwDefnTranslator {
       case TypeRef.Scalar(TypeId.Builtins.i32) => "Int32"
       case TypeRef.Scalar(TypeId.Builtins.i64) => "Int64"
       case other                               => throw new IllegalStateException(s"signedNarrow on non-signed-int: $other")
-    }
-
-    private def unsignedSmallTypeName(tpe: TypeRef): String = tpe match {
-      case TypeRef.Scalar(TypeId.Builtins.u08) => "u08"
-      case TypeRef.Scalar(TypeId.Builtins.u16) => "u16"
-      case TypeRef.Scalar(TypeId.Builtins.u32) => "u32"
-      case other                               => throw new IllegalStateException(s"unsignedSmallTypeName on non-u08/u16/u32: $other")
     }
 
     private def unsignedSmallRangeCheck(tpe: TypeRef, varName: String): String = tpe match {
@@ -656,7 +632,7 @@ object SwDefnTranslator {
                  |if case .left(let l) = $resVar { return .left(l) }
                  |guard case .right(let $valVar) = $resVar else { return .left("internal: bit decode") }""".stripMargin
             case IdentifierFieldKind.SignedInt | IdentifierFieldKind.SignedLong =>
-              val typeName   = signedTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val rangeCheck = signedRangeCheck(f.tpe, "v_long")
               val narrow     = signedNarrow(f.tpe)
               val rangeBlock =
@@ -676,7 +652,7 @@ object SwDefnTranslator {
                  |$rangeBlock
                  |let $valVar: $tpe = $narrow(v_long)""".stripMargin
             case IdentifierFieldKind.UnsignedSmallInt =>
-              val typeName   = unsignedSmallTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val rangeCheck = unsignedSmallRangeCheck(f.tpe, "v_ulong")
               val narrow     = unsignedSmallNarrow(f.tpe)
               q"""let $rawVar = cursor.readUntilStructural()

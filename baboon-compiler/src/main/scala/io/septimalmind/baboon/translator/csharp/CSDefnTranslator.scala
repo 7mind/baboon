@@ -83,10 +83,7 @@ object CSDefnTranslator {
     type Out[T] = F[NEList[BaboonIssue], T]
 
     override def translate(defn: DomainMember.User): Out[List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslate(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslate(defn)
     }
 
     private def doTranslate(defn: DomainMember.User): Out[List[Output]] = {
@@ -148,10 +145,7 @@ object CSDefnTranslator {
     }
 
     override def translateFixtures(defn: DomainMember.User): Out[List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateFixtures(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateFixtures(defn)
     }
 
     private def doTranslateFixtures(defn: DomainMember.User): Out[List[Output]] = {
@@ -170,10 +164,7 @@ object CSDefnTranslator {
     }
 
     override def translateTests(defn: DomainMember.User): Out[List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateTest(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateTest(defn)
     }
 
     private def doTranslateTest(defn: DomainMember.User): Out[List[Output]] = {
@@ -810,16 +801,6 @@ object CSDefnTranslator {
       }
     }
 
-    private def signedTypeName(tpe: TypeRef): String = {
-      tpe match {
-        case TypeRef.Scalar(TypeId.Builtins.i08) => "i08"
-        case TypeRef.Scalar(TypeId.Builtins.i16) => "i16"
-        case TypeRef.Scalar(TypeId.Builtins.i32) => "i32"
-        case TypeRef.Scalar(TypeId.Builtins.i64) => "i64"
-        case other                               => throw new IllegalStateException(s"signedTypeName on non-signed-int: $other")
-      }
-    }
-
     private def unsignedSmallNarrowCast(tpe: TypeRef): String = {
       tpe match {
         case TypeRef.Scalar(TypeId.Builtins.u08) => "(byte)"
@@ -835,15 +816,6 @@ object CSDefnTranslator {
         case TypeRef.Scalar(TypeId.Builtins.u16) => "v <= 65535UL"
         case TypeRef.Scalar(TypeId.Builtins.u32) => "v <= 4294967295UL"
         case other                               => throw new IllegalStateException(s"unsignedSmallRangeCheck on non-u08/u16/u32: $other")
-      }
-    }
-
-    private def unsignedSmallTypeName(tpe: TypeRef): String = {
-      tpe match {
-        case TypeRef.Scalar(TypeId.Builtins.u08) => "u08"
-        case TypeRef.Scalar(TypeId.Builtins.u16) => "u16"
-        case TypeRef.Scalar(TypeId.Builtins.u32) => "u32"
-        case other                               => throw new IllegalStateException(s"unsignedSmallTypeName on non-u08/u16/u32: $other")
       }
     }
 
@@ -880,7 +852,7 @@ object CSDefnTranslator {
                  |}""".stripMargin
             case IdentifierFieldKind.SignedInt | IdentifierFieldKind.SignedLong =>
               val rangeCheck = signedRangeCheck(f.tpe)
-              val typeName   = signedTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val cast       = signedNarrowCast(f.tpe)
               // i64 has the full long range — no narrow check needed (and emitting
               // `if (!(true))` triggers C# CS0162 "unreachable code" on the rejection branch).
@@ -908,7 +880,7 @@ object CSDefnTranslator {
                  |}""".stripMargin
             case IdentifierFieldKind.UnsignedSmallInt =>
               val rangeCheck = unsignedSmallRangeCheck(f.tpe)
-              val typeName   = unsignedSmallTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val cast       = unsignedSmallNarrowCast(f.tpe)
               q"""var $rawVar = cursor.ReadUntilStructural();
                  |$tpe $valVar;

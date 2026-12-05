@@ -67,10 +67,7 @@ object DtDefnTranslator {
     }
 
     override def translate(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslate(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslate(defn)
     }
 
     private def doTranslate(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -90,10 +87,7 @@ object DtDefnTranslator {
     }
 
     override def translateFixtures(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateFixtures(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateFixtures(defn)
     }
 
     private def doTranslateFixtures(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -111,10 +105,7 @@ object DtDefnTranslator {
     }
 
     override def translateTests(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateTest(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateTest(defn)
     }
 
     private def doTranslateTest(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -623,25 +614,11 @@ object DtDefnTranslator {
 
     // ----- Identifier toString + parseRepr emission (PR-57d) -----
     // Spec: docs/spec/identifier-repr.md.
-    private def signedTypeName(tpe: TypeRef): String = tpe match {
-      case TypeRef.Scalar(TypeId.Builtins.i08) => "i08"
-      case TypeRef.Scalar(TypeId.Builtins.i16) => "i16"
-      case TypeRef.Scalar(TypeId.Builtins.i32) => "i32"
-      case other                               => throw new IllegalStateException(s"signedTypeName on non-signed-int: $other")
-    }
-
     private def signedRangeCheck(tpe: TypeRef, varName: String): String = tpe match {
       case TypeRef.Scalar(TypeId.Builtins.i08) => s"$varName >= -128 && $varName <= 127"
       case TypeRef.Scalar(TypeId.Builtins.i16) => s"$varName >= -32768 && $varName <= 32767"
       case TypeRef.Scalar(TypeId.Builtins.i32) => s"$varName >= -2147483648 && $varName <= 2147483647"
       case other                               => throw new IllegalStateException(s"signedRangeCheck on non-signed-int: $other")
-    }
-
-    private def unsignedSmallTypeName(tpe: TypeRef): String = tpe match {
-      case TypeRef.Scalar(TypeId.Builtins.u08) => "u08"
-      case TypeRef.Scalar(TypeId.Builtins.u16) => "u16"
-      case TypeRef.Scalar(TypeId.Builtins.u32) => "u32"
-      case other                               => throw new IllegalStateException(s"unsignedSmallTypeName on non-u08/u16/u32: $other")
     }
 
     private def unsignedSmallRangeCheck(tpe: TypeRef, varName: String): String = tpe match {
@@ -717,7 +694,7 @@ object DtDefnTranslator {
                  |if ($resVar is $baboonLeft<String, bool>) return $baboonLeft($resVar.value);
                  |final bool $valVar = ($resVar as $baboonRight<String, bool>).value;""".stripMargin
             case IdentifierFieldKind.SignedInt =>
-              val typeName   = signedTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val parsedVar  = s"${srcFieldName}_n"
               val rangeCheck = signedRangeCheck(f.tpe, parsedVar)
               q"""final $rawVar = cursor.readUntilStructural();
@@ -746,7 +723,7 @@ object DtDefnTranslator {
                  |  return $baboonLeft("could not parse i64 for field $srcFieldName: " + $rawVar);
                  |}""".stripMargin
             case IdentifierFieldKind.UnsignedSmallInt =>
-              val typeName   = unsignedSmallTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val parsedVar  = s"${srcFieldName}_n"
               val rangeCheck = unsignedSmallRangeCheck(f.tpe, parsedVar)
               q"""final $rawVar = cursor.readUntilStructural();

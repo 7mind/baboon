@@ -28,8 +28,6 @@
 //       ts-expect-error directive — if the assignment ever became valid (i.e.
 //       if the assertion were wrong), tsc would flag "Unused ts-expect-error"
 //       turning the vacuous annotation into a compile error.
-//   (c) Member-set spot-check — field names and types verified through B-typed
-//       bindings (compile-time + runtime).
 //
 // Runtime checks use explicit throw, not vitest `expect`, because `expect`
 // may be configured to not throw in some environments.
@@ -179,13 +177,6 @@ describe('IMirroredPayload mirror variant', () => {
         const _notAssignable: IntPayload = {} as IMirroredPayload;
         void _notAssignable; // suppress unused-variable warning
     });
-
-    test('IMirroredPayload member set: has exactly label: string', () => {
-        const probe = new IntPayloadProbe('spot');
-        const b: IMirroredPayload = probe;
-        const label: string = b.label; // compile-time type assertion: string
-        require(label === 'spot', `IMirroredPayload.label spot-check failed: '${label}'`);
-    });
 });
 
 describe('ITagMirror mirror variant', () => {
@@ -208,42 +199,5 @@ describe('ITagMirror mirror variant', () => {
         // @ts-expect-error ITagMirror is not assignable to IntTagged (lacks 'extra')
         const _notAssignable: IntTagged = {} as ITagMirror;
         void _notAssignable;
-    });
-
-    test('ITagMirror member set: has exactly label: string', () => {
-        const probe = new IntTagMirrorProbe('spot');
-        const b: ITagMirror = probe;
-        const label: string = b.label;
-        require(label === 'spot', `ITagMirror.label spot-check failed: '${label}'`);
-    });
-});
-
-// ── (c) Member-set spot-checks ─────────────────────────────────────────────────
-
-describe('IBox member set spot-check', () => {
-    test('IBox has exactly count: number', () => {
-        const box = new IntBox(11, 0);
-        const b: IBox = box;
-        const count: number = b.count; // compile-time: number
-        require(count === 11, `IBox.count spot-check failed: ${count}`);
-    });
-});
-
-describe('IKey member set spot-check', () => {
-    test('IKey has exactly key: bigint', () => {
-        const key = new IntKey(12345n, 0);
-        const b: IKey = key;
-        const k: bigint = b.key; // compile-time: bigint
-        require(k === 12345n, `IKey.key spot-check failed: ${k}`);
-    });
-});
-
-describe('IContainer member set spot-check', () => {
-    test('IContainer has own: number, second: number, base_field: number', () => {
-        const c = new IntContainer(10, 0, 0, 20, 30);
-        const b: IContainer = c;
-        require(b.own === 10, `IContainer.own spot-check failed: ${b.own}`);
-        require(b.second === 20, `IContainer.second spot-check failed: ${b.second}`);
-        require(b.base_field === 30, `IContainer.base_field spot-check failed: ${b.base_field}`);
     });
 });

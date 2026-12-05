@@ -176,28 +176,6 @@ class McpMuxTests extends AnyFlatSpec with Matchers {
     names shouldBe expectedUnion
   }
 
-  it should "NOT return tools in interleaved order (negative control proves ordering assertion is live)" in {
-    val mux     = makeMuxer()
-    val session = initedSession(mux)
-
-    val resp = send(mux, session, JsonRpcRequest(
-      id = Some(JsonRpcId.LongId(1L)), method = "tools/list", params = None,
-    ))
-
-    val tools = resp.result
-      .flatMap(_.hcursor.downField("tools").as[List[Json]].toOption)
-      .getOrElse(fail("tools/list result.tools missing"))
-
-    val names = tools.map(_.hcursor.downField("name").as[String].getOrElse(fail("tool.name missing")))
-    // This WRONG order must NOT match (interleaved vs registration-then-declaration).
-    names should not be List(
-      "UserService_createUser",
-      "OrderService_placeOrder",
-      "UserService_getUser",
-      "OrderService_cancelOrder",
-    )
-  }
-
   // ---------------------------------------------------------------------------
   // §2 — tools/call routes to the correct owning service
   // ---------------------------------------------------------------------------

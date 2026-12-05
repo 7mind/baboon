@@ -21,6 +21,25 @@ import PackageDescription
 // codegen-emitted test files' expectation that helpers are top-level free
 // functions in the current module (no `import` line).
 
+// One generated module: Sources/<name>, depending on the runtime and on the older
+// versions of the same domain that its converters import.
+func mod(_ name: String, _ olderVersions: String...) -> Target {
+    .target(
+        name: name,
+        dependencies: ["BaboonRuntime"] + olderVersions.map { .byName(name: $0) },
+        path: "Sources/\(name)"
+    )
+}
+
+// The generated tests of one module: Tests/BaboonTests/<name>, as the target <name>Tests.
+func tests(_ name: String) -> Target {
+    .testTarget(
+        name: "\(name)Tests",
+        dependencies: ["BaboonRuntime", .byName(name: name)],
+        path: "Tests/BaboonTests/\(name)"
+    )
+}
+
 let package = Package(
     name: "BaboonSwiftTests",
     platforms: [.macOS(.v13)],
@@ -32,174 +51,46 @@ let package = Package(
         ),
 
         // ----- testpkg.pkg0 evolution chain (v1.0.0 → v2.0.0 → current) -------------------------
-        .target(
-            name: "TestpkgPkg0_v1_0_0",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/TestpkgPkg0_v1_0_0"
-        ),
-        .target(
-            name: "TestpkgPkg0_v2_0_0",
-            dependencies: ["BaboonRuntime", "TestpkgPkg0_v1_0_0"],
-            path: "Sources/TestpkgPkg0_v2_0_0"
-        ),
-        .target(
-            name: "TestpkgPkg0",
-            dependencies: ["BaboonRuntime", "TestpkgPkg0_v1_0_0", "TestpkgPkg0_v2_0_0"],
-            path: "Sources/TestpkgPkg0"
-        ),
+        mod("TestpkgPkg0_v1_0_0"),
+        mod("TestpkgPkg0_v2_0_0", "TestpkgPkg0_v1_0_0"),
+        mod("TestpkgPkg0", "TestpkgPkg0_v1_0_0", "TestpkgPkg0_v2_0_0"),
 
         // ----- rename.ns evolution chain --------------------------------------------------------
-        .target(
-            name: "RenameNs_v1_0_0",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/RenameNs_v1_0_0"
-        ),
-        .target(
-            name: "RenameNs",
-            dependencies: ["BaboonRuntime", "RenameNs_v1_0_0"],
-            path: "Sources/RenameNs"
-        ),
+        mod("RenameNs_v1_0_0"),
+        mod("RenameNs", "RenameNs_v1_0_0"),
 
         // ----- fwde2e.fwd / fwde2e.chain forward-compat fixtures (docs/forward-compat.md) -------
-        .target(
-            name: "Fwde2eFwd_v1_0_0",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/Fwde2eFwd_v1_0_0"
-        ),
-        .target(
-            name: "Fwde2eFwd",
-            dependencies: ["BaboonRuntime", "Fwde2eFwd_v1_0_0"],
-            path: "Sources/Fwde2eFwd"
-        ),
-        .target(
-            name: "Fwde2eChain_v1_0_0",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/Fwde2eChain_v1_0_0"
-        ),
-        .target(
-            name: "Fwde2eChain_v2_0_0",
-            dependencies: ["BaboonRuntime", "Fwde2eChain_v1_0_0"],
-            path: "Sources/Fwde2eChain_v2_0_0"
-        ),
-        .target(
-            name: "Fwde2eChain",
-            dependencies: ["BaboonRuntime", "Fwde2eChain_v1_0_0", "Fwde2eChain_v2_0_0"],
-            path: "Sources/Fwde2eChain"
-        ),
-        .target(
-            name: "Fwde2eRename_v1_0_0",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/Fwde2eRename_v1_0_0"
-        ),
-        .target(
-            name: "Fwde2eRename",
-            dependencies: ["BaboonRuntime", "Fwde2eRename_v1_0_0"],
-            path: "Sources/Fwde2eRename"
-        ),
-        .target(
-            name: "RnnestedModel_v1_0_0",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/RnnestedModel_v1_0_0"
-        ),
-        .target(
-            name: "RnnestedModel",
-            dependencies: ["BaboonRuntime", "RnnestedModel_v1_0_0"],
-            path: "Sources/RnnestedModel"
-        ),
+        mod("Fwde2eFwd_v1_0_0"),
+        mod("Fwde2eFwd", "Fwde2eFwd_v1_0_0"),
+        mod("Fwde2eChain_v1_0_0"),
+        mod("Fwde2eChain_v2_0_0", "Fwde2eChain_v1_0_0"),
+        mod("Fwde2eChain", "Fwde2eChain_v1_0_0", "Fwde2eChain_v2_0_0"),
+        mod("Fwde2eRename_v1_0_0"),
+        mod("Fwde2eRename", "Fwde2eRename_v1_0_0"),
+        mod("RnnestedModel_v1_0_0"),
+        mod("RnnestedModel", "RnnestedModel_v1_0_0"),
 
         // ----- Single-version fixtures ----------------------------------------------------------
-        .target(
-            name: "MyOk",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOk"
-        ),
-        .target(
-            name: "IdentifierOk",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/IdentifierOk"
-        ),
-        .target(
-            name: "MyOkIdcontracts",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkIdcontracts"
-        ),
-        .target(
-            name: "M30ScDocs",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/M30ScDocs"
-        ),
-        .target(
-            name: "MixedCasePkg",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MixedCasePkg"
-        ),
-        .target(
-            name: "MyLspM29",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyLspM29"
-        ),
-        .target(
-            name: "MyLspM33",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyLspM33"
-        ),
-        .target(
-            name: "MyOkIntrange",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkIntrange"
-        ),
-        .target(
-            name: "MyOkM28U64key",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM28U64key"
-        ),
-        .target(
-            name: "MyOkM29",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM29"
-        ),
-        .target(
-            name: "MyOkM30",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM30"
-        ),
-        .target(
-            name: "MyOkM31",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM31"
-        ),
-        .target(
-            name: "MyOkM33",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM33"
-        ),
-        .target(
-            name: "RecursiveContractOk",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/RecursiveContractOk"
-        ),
-        .target(
-            name: "ReservedWords",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/ReservedWords"
-        ),
+        mod("MyOk"),
+        mod("IdentifierOk"),
+        mod("MyOkIdcontracts"),
+        mod("M30ScDocs"),
+        mod("MixedCasePkg"),
+        mod("MyLspM29"),
+        mod("MyLspM33"),
+        mod("MyOkIntrange"),
+        mod("MyOkM28U64key"),
+        mod("MyOkM29"),
+        mod("MyOkM30"),
+        mod("MyOkM31"),
+        mod("MyOkM33"),
+        mod("RecursiveContractOk"),
+        mod("ReservedWords"),
 
         // ----- M19 (identifier-and-contract evolution) fixtures ---------------------------------
-        .target(
-            name: "MyOkM19Alias",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM19Alias"
-        ),
-        .target(
-            name: "MyOkM19Direct",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM19Direct"
-        ),
-        .target(
-            name: "MyOkM19Foreign",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM19Foreign"
-        ),
+        mod("MyOkM19Alias"),
+        mod("MyOkM19Direct"),
+        mod("MyOkM19Foreign"),
         // NOTE: Tests/BaboonTests/MyOkM19Foreign/ is not auto-generated by codegen
         // because SwCodecFixtureTranslator/SwCodecTestsTranslator exclude types that
         // transitively contain Custom-foreign types (the ItemKey.v field is FStr, a
@@ -208,95 +99,27 @@ let package = Package(
         // Holder (which uses ItemKey only as a map key, bypassing the foreign codec
         // in field-value position) is covered by the hand-written ForeignMapKeyRoundTripTests
         // in Tests/RuntimeTests/ — see PR-68-D02.
-        .target(
-            name: "MyOkM19Multiid",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM19Multiid"
-        ),
-        .target(
-            name: "MyOkM19Nested",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM19Nested"
-        ),
-        .target(
-            name: "MyOkM19Singleid",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM19Singleid"
-        ),
+        mod("MyOkM19Multiid"),
+        mod("MyOkM19Nested"),
+        mod("MyOkM19Singleid"),
 
         // ----- M20 (ADT branch inheritance) fixtures --------------------------------------------
-        .target(
-            name: "MyOkM20Chained",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Chained"
-        ),
-        .target(
-            name: "MyOkM20Equiv",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Equiv"
-        ),
-        .target(
-            name: "MyOkM20Equivmanual",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Equivmanual"
-        ),
-        .target(
-            name: "MyOkM20Equivsugared",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Equivsugared"
-        ),
-        .target(
-            name: "MyOkM20Exclude",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Exclude"
-        ),
-        .target(
-            name: "MyOkM20Intersect",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Intersect"
-        ),
-        .target(
-            name: "MyOkM20Lexical",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Lexical"
-        ),
-        .target(
-            name: "MyOkM20Multi_intersect",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Multi_intersect"
-        ),
-        .target(
-            name: "MyOkM20Nsqual",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Nsqual"
-        ),
-        .target(
-            name: "MyOkM20Redefine",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Redefine"
-        ),
-        .target(
-            name: "MyOkM20Simple",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Simple"
-        ),
-        .target(
-            name: "MyOkM20Was_propagation_v1_0_0",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkM20Was_propagation_v1_0_0"
-        ),
-        .target(
-            name: "MyOkM20Was_propagation",
-            dependencies: ["BaboonRuntime", "MyOkM20Was_propagation_v1_0_0"],
-            path: "Sources/MyOkM20Was_propagation"
-        ),
+        mod("MyOkM20Chained"),
+        mod("MyOkM20Equiv"),
+        mod("MyOkM20Equivmanual"),
+        mod("MyOkM20Equivsugared"),
+        mod("MyOkM20Exclude"),
+        mod("MyOkM20Intersect"),
+        mod("MyOkM20Lexical"),
+        mod("MyOkM20Multi_intersect"),
+        mod("MyOkM20Nsqual"),
+        mod("MyOkM20Redefine"),
+        mod("MyOkM20Simple"),
+        mod("MyOkM20Was_propagation_v1_0_0"),
+        mod("MyOkM20Was_propagation", "MyOkM20Was_propagation_v1_0_0"),
 
         // ----- scope (references crossing a namespace or an ADT boundary) ---------------------------
-        .target(
-            name: "MyOkScope",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkScope"
-        ),
+        mod("MyOkScope"),
 
         // ----- recursive.tree (T24 minimal recursive-DTO fixture; recursive DTO `Tree`) ---------
         // T23 / D8 coverage: wired into the Swift matrix so the recursive value-type DTO `Tree`
@@ -306,21 +129,13 @@ let package = Package(
         // wiring lanes. The stub was relocated out of the shared dir; this minimal single-type
         // `recursive.tree` model (module `RecursiveTree`) preserves the recursive-DTO coverage
         // without any cross-namespace fixture references.
-        .target(
-            name: "RecursiveTree",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/RecursiveTree"
-        ),
+        mod("RecursiveTree"),
 
         // ----- my.ok.extracted.contracts (T42/T45 extracted-contracts fixture) -----------------
         // Covers has-mirror / has-contract extraction: IMirroredPayload, IBox, IResult, IKey,
         // ITagMirror, ITagged, IContainer.  Hand-written shape assertions live in
         // Tests/RuntimeTests/ExtractedContractsTests.swift (T45).
-        .target(
-            name: "MyOkExtractedContracts",
-            dependencies: ["BaboonRuntime"],
-            path: "Sources/MyOkExtractedContracts"
-        ),
+        mod("MyOkExtractedContracts"),
 
         // ----- Hand-written runtime tests -------------------------------------------------------
         // AnyMetaCodecTests / AnyRoundTripTests / IdentifierReprTests live under
@@ -334,205 +149,49 @@ let package = Package(
         ),
 
         // ----- Per-module codegen test targets --------------------------------------------------
-        // Each .testTarget(name: "<X>Tests", path: "Tests/BaboonTests/<X>") is its own Swift
-        // module, so generated `*_test.swift` files can share basenames across modules without
+        // Each tests("<X>") is a .testTarget(name: "<X>Tests", path: "Tests/BaboonTests/<X>"), its own
+        // Swift module, so generated `*_test.swift` files can share basenames across modules without
         // .o filename collisions. The dependency on the corresponding source target satisfies
         // each test's `@testable import <X>`. CrossLanguageFixturePath.swift is materialized
         // into each subdirectory by the mdl test-gen action.
-        .testTarget(
-            name: "IdentifierOkTests",
-            dependencies: ["BaboonRuntime", "IdentifierOk"],
-            path: "Tests/BaboonTests/IdentifierOk"
-        ),
-        .testTarget(
-            name: "MyOkTests",
-            dependencies: ["BaboonRuntime", "MyOk"],
-            path: "Tests/BaboonTests/MyOk"
-        ),
-        .testTarget(
-            name: "MyOkIdcontractsTests",
-            dependencies: ["BaboonRuntime", "MyOkIdcontracts"],
-            path: "Tests/BaboonTests/MyOkIdcontracts"
-        ),
-        .testTarget(
-            name: "M30ScDocsTests",
-            dependencies: ["BaboonRuntime", "M30ScDocs"],
-            path: "Tests/BaboonTests/M30ScDocs"
-        ),
-        .testTarget(
-            name: "MixedCasePkgTests",
-            dependencies: ["BaboonRuntime", "MixedCasePkg"],
-            path: "Tests/BaboonTests/MixedCasePkg"
-        ),
-        .testTarget(
-            name: "MyLspM29Tests",
-            dependencies: ["BaboonRuntime", "MyLspM29"],
-            path: "Tests/BaboonTests/MyLspM29"
-        ),
-        .testTarget(
-            name: "MyLspM33Tests",
-            dependencies: ["BaboonRuntime", "MyLspM33"],
-            path: "Tests/BaboonTests/MyLspM33"
-        ),
-        .testTarget(
-            name: "MyOkIntrangeTests",
-            dependencies: ["BaboonRuntime", "MyOkIntrange"],
-            path: "Tests/BaboonTests/MyOkIntrange"
-        ),
-        .testTarget(
-            name: "MyOkM28U64keyTests",
-            dependencies: ["BaboonRuntime", "MyOkM28U64key"],
-            path: "Tests/BaboonTests/MyOkM28U64key"
-        ),
-        .testTarget(
-            name: "MyOkM29Tests",
-            dependencies: ["BaboonRuntime", "MyOkM29"],
-            path: "Tests/BaboonTests/MyOkM29"
-        ),
-        .testTarget(
-            name: "MyOkM30Tests",
-            dependencies: ["BaboonRuntime", "MyOkM30"],
-            path: "Tests/BaboonTests/MyOkM30"
-        ),
-        .testTarget(
-            name: "MyOkM31Tests",
-            dependencies: ["BaboonRuntime", "MyOkM31"],
-            path: "Tests/BaboonTests/MyOkM31"
-        ),
-        .testTarget(
-            name: "MyOkM33Tests",
-            dependencies: ["BaboonRuntime", "MyOkM33"],
-            path: "Tests/BaboonTests/MyOkM33"
-        ),
-        .testTarget(
-            name: "ReservedWordsTests",
-            dependencies: ["BaboonRuntime", "ReservedWords"],
-            path: "Tests/BaboonTests/ReservedWords"
-        ),
-        .testTarget(
-            name: "MyOkM19AliasTests",
-            dependencies: ["BaboonRuntime", "MyOkM19Alias"],
-            path: "Tests/BaboonTests/MyOkM19Alias"
-        ),
-        .testTarget(
-            name: "MyOkM19DirectTests",
-            dependencies: ["BaboonRuntime", "MyOkM19Direct"],
-            path: "Tests/BaboonTests/MyOkM19Direct"
-        ),
-        .testTarget(
-            name: "MyOkM19MultiidTests",
-            dependencies: ["BaboonRuntime", "MyOkM19Multiid"],
-            path: "Tests/BaboonTests/MyOkM19Multiid"
-        ),
-        .testTarget(
-            name: "MyOkM19NestedTests",
-            dependencies: ["BaboonRuntime", "MyOkM19Nested"],
-            path: "Tests/BaboonTests/MyOkM19Nested"
-        ),
-        .testTarget(
-            name: "MyOkM19SingleidTests",
-            dependencies: ["BaboonRuntime", "MyOkM19Singleid"],
-            path: "Tests/BaboonTests/MyOkM19Singleid"
-        ),
-        .testTarget(
-            name: "MyOkM20ChainedTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Chained"],
-            path: "Tests/BaboonTests/MyOkM20Chained"
-        ),
-        .testTarget(
-            name: "MyOkM20EquivTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Equiv"],
-            path: "Tests/BaboonTests/MyOkM20Equiv"
-        ),
-        .testTarget(
-            name: "MyOkM20EquivmanualTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Equivmanual"],
-            path: "Tests/BaboonTests/MyOkM20Equivmanual"
-        ),
-        .testTarget(
-            name: "MyOkM20EquivsugaredTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Equivsugared"],
-            path: "Tests/BaboonTests/MyOkM20Equivsugared"
-        ),
-        .testTarget(
-            name: "MyOkM20ExcludeTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Exclude"],
-            path: "Tests/BaboonTests/MyOkM20Exclude"
-        ),
-        .testTarget(
-            name: "MyOkM20IntersectTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Intersect"],
-            path: "Tests/BaboonTests/MyOkM20Intersect"
-        ),
-        .testTarget(
-            name: "MyOkM20LexicalTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Lexical"],
-            path: "Tests/BaboonTests/MyOkM20Lexical"
-        ),
-        .testTarget(
-            name: "MyOkM20Multi_intersectTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Multi_intersect"],
-            path: "Tests/BaboonTests/MyOkM20Multi_intersect"
-        ),
-        .testTarget(
-            name: "MyOkM20NsqualTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Nsqual"],
-            path: "Tests/BaboonTests/MyOkM20Nsqual"
-        ),
-        .testTarget(
-            name: "MyOkM20RedefineTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Redefine"],
-            path: "Tests/BaboonTests/MyOkM20Redefine"
-        ),
-        .testTarget(
-            name: "MyOkM20SimpleTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Simple"],
-            path: "Tests/BaboonTests/MyOkM20Simple"
-        ),
-        .testTarget(
-            name: "MyOkM20Was_propagationTests",
-            dependencies: ["BaboonRuntime", "MyOkM20Was_propagation"],
-            path: "Tests/BaboonTests/MyOkM20Was_propagation"
-        ),
-        .testTarget(
-            name: "MyOkScopeTests",
-            dependencies: ["BaboonRuntime", "MyOkScope"],
-            path: "Tests/BaboonTests/MyOkScope"
-        ),
-        .testTarget(
-            name: "RenameNsTests",
-            dependencies: ["BaboonRuntime", "RenameNs"],
-            path: "Tests/BaboonTests/RenameNs"
-        ),
-        .testTarget(
-            name: "TestpkgPkg0Tests",
-            dependencies: ["BaboonRuntime", "TestpkgPkg0"],
-            path: "Tests/BaboonTests/TestpkgPkg0"
-        ),
-        .testTarget(
-            name: "Fwde2eFwdTests",
-            dependencies: ["BaboonRuntime", "Fwde2eFwd"],
-            path: "Tests/BaboonTests/Fwde2eFwd"
-        ),
-        .testTarget(
-            name: "Fwde2eChainTests",
-            dependencies: ["BaboonRuntime", "Fwde2eChain"],
-            path: "Tests/BaboonTests/Fwde2eChain"
-        ),
-        .testTarget(
-            name: "Fwde2eRenameTests",
-            dependencies: ["BaboonRuntime", "Fwde2eRename"],
-            path: "Tests/BaboonTests/Fwde2eRename"
-        ),
-        .testTarget(
-            name: "RnnestedModelTests",
-            dependencies: ["BaboonRuntime", "RnnestedModel"],
-            path: "Tests/BaboonTests/RnnestedModel"
-        ),
-        .testTarget(
-            name: "MyOkExtractedContractsTests",
-            dependencies: ["BaboonRuntime", "MyOkExtractedContracts"],
-            path: "Tests/BaboonTests/MyOkExtractedContracts"
-        ),
+        tests("IdentifierOk"),
+        tests("MyOk"),
+        tests("MyOkIdcontracts"),
+        tests("M30ScDocs"),
+        tests("MixedCasePkg"),
+        tests("MyLspM29"),
+        tests("MyLspM33"),
+        tests("MyOkIntrange"),
+        tests("MyOkM28U64key"),
+        tests("MyOkM29"),
+        tests("MyOkM30"),
+        tests("MyOkM31"),
+        tests("MyOkM33"),
+        tests("ReservedWords"),
+        tests("MyOkM19Alias"),
+        tests("MyOkM19Direct"),
+        tests("MyOkM19Multiid"),
+        tests("MyOkM19Nested"),
+        tests("MyOkM19Singleid"),
+        tests("MyOkM20Chained"),
+        tests("MyOkM20Equiv"),
+        tests("MyOkM20Equivmanual"),
+        tests("MyOkM20Equivsugared"),
+        tests("MyOkM20Exclude"),
+        tests("MyOkM20Intersect"),
+        tests("MyOkM20Lexical"),
+        tests("MyOkM20Multi_intersect"),
+        tests("MyOkM20Nsqual"),
+        tests("MyOkM20Redefine"),
+        tests("MyOkM20Simple"),
+        tests("MyOkM20Was_propagation"),
+        tests("MyOkScope"),
+        tests("RenameNs"),
+        tests("TestpkgPkg0"),
+        tests("Fwde2eFwd"),
+        tests("Fwde2eChain"),
+        tests("Fwde2eRename"),
+        tests("RnnestedModel"),
+        tests("MyOkExtractedContracts"),
     ]
 )

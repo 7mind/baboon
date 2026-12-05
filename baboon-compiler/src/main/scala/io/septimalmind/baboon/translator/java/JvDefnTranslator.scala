@@ -66,10 +66,7 @@ object JvDefnTranslator {
     import JvTypes.*
 
     override def translate(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslate(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslate(defn)
     }
 
     private def doTranslate(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -130,10 +127,7 @@ object JvDefnTranslator {
     }
 
     override def translateFixtures(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateFixtures(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateFixtures(defn)
     }
 
     private def doTranslateFixtures(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -161,10 +155,7 @@ object JvDefnTranslator {
     }
 
     override def translateTests(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
-      defn.id.owner match {
-        case Owner.Adt(_) => F.pure(List.empty)
-        case _            => doTranslateTest(defn)
-      }
+      if (defn.ownedByAdt) F.pure(List.empty) else doTranslateTest(defn)
     }
 
     private def doTranslateTest(defn: DomainMember.User): F[NEList[BaboonIssue], List[Output]] = {
@@ -720,16 +711,6 @@ object JvDefnTranslator {
       }
     }
 
-    private def signedTypeName(tpe: TypeRef): String = {
-      tpe match {
-        case TypeRef.Scalar(TypeId.Builtins.i08) => "i08"
-        case TypeRef.Scalar(TypeId.Builtins.i16) => "i16"
-        case TypeRef.Scalar(TypeId.Builtins.i32) => "i32"
-        case TypeRef.Scalar(TypeId.Builtins.i64) => "i64"
-        case other                               => throw new IllegalStateException(s"signedTypeName on non-signed-int: $other")
-      }
-    }
-
     private def signedNarrow(tpe: TypeRef): String = {
       tpe match {
         case TypeRef.Scalar(TypeId.Builtins.i08) => "(byte)"
@@ -755,15 +736,6 @@ object JvDefnTranslator {
         case TypeRef.Scalar(TypeId.Builtins.u16) => "v >= 0L && v <= 65535L"
         case TypeRef.Scalar(TypeId.Builtins.u32) => "v >= 0L && v <= 4294967295L"
         case other                               => throw new IllegalStateException(s"unsignedSmallRangeCheck on non-u08/u16/u32: $other")
-      }
-    }
-
-    private def unsignedSmallTypeName(tpe: TypeRef): String = {
-      tpe match {
-        case TypeRef.Scalar(TypeId.Builtins.u08) => "u08"
-        case TypeRef.Scalar(TypeId.Builtins.u16) => "u16"
-        case TypeRef.Scalar(TypeId.Builtins.u32) => "u32"
-        case other                               => throw new IllegalStateException(s"unsignedSmallTypeName on non-u08/u16/u32: $other")
       }
     }
 
@@ -797,7 +769,7 @@ object JvDefnTranslator {
                  |}""".stripMargin
             case IdentifierFieldKind.SignedInt | IdentifierFieldKind.SignedLong =>
               val rangeCheck = signedRangeCheck(f.tpe)
-              val typeName   = signedTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val cast       = signedNarrow(f.tpe)
               q"""String $rawVar = cursor.readUntilStructural();
                  |$tpe $valVar;
@@ -816,7 +788,7 @@ object JvDefnTranslator {
                  |}""".stripMargin
             case IdentifierFieldKind.UnsignedSmallInt =>
               val rangeCheck = unsignedSmallRangeCheck(f.tpe)
-              val typeName   = unsignedSmallTypeName(f.tpe)
+              val typeName   = f.tpe.id.name.name
               val cast       = unsignedSmallNarrow(f.tpe)
               // Reject leading sign (spec §5.4 D06): canonical toString never emits
               // `+` or `-` for unsigned. Long.parseUnsignedLong silently accepts `+`

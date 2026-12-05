@@ -359,17 +359,10 @@ class TsUEBACodecGenerator(
         id match {
           case b: TypeId.BuiltinScalar => scalarOps.decodeUeba(b, q"reader")
           case u: TypeId.User =>
-            domain.defs.meta.nodes.get(u) match {
-              case Some(DomainMember.User(_, f: Typedef.Foreign, _, _)) =>
-                f.bindings.get(BaboonLang.Typescript) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkDecoder(aliasedRef)
-                  case _ =>
-                    val tsType = domainTypes.asTsTypeKeepForeigns(u, tsFileTools.definitionsBasePkg)
-                    val codec  = codecName(tsType)
-                    q"$codec.instance.decode(ctx, reader)"
-                }
-              case _ =>
+            domain.defs.meta.nodes.get(u).flatMap(BaboonEnquiries.baboonAlias(_, BaboonLang.Typescript)) match {
+              case Some(aliasedRef) =>
+                mkDecoder(aliasedRef)
+              case None =>
                 val tsType = domainTypes.asTsTypeKeepForeigns(u, tsFileTools.definitionsBasePkg)
                 val codec  = codecName(tsType)
                 q"$codec.instance.decode(ctx, reader)"

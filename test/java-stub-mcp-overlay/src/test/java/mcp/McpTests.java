@@ -55,6 +55,9 @@ import mcp.stub.McpToolsWiring;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -84,143 +87,41 @@ public class McpTests {
         }
     }
 
+    // The seven T7 §2.3 reference values live in test/mcp-input-schemas.json, shared by
+    // the seven sync MCP lanes; test-gen-java-mcp copies it into the project root.
+    private static final JsonNode REFS = loadRefs();
+
+    private static JsonNode loadRefs() {
+        try {
+            return MAPPER.readTree(new File("mcp-input-schemas.json"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     // Tool 1: McpTools_listCollections — list/set/map[str]/map[enum-key]
-    private static final JsonNode REF_LIST_COLLECTIONS = ref(
-        "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"," +
-        "\"type\":\"object\"," +
-        "\"properties\":{" +
-          "\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}," +
-          "\"uniqueIds\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"format\":\"int64\"},\"uniqueItems\":true}," +
-          "\"labels\":{\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"}}," +
-          "\"byColor\":{\"type\":\"object\",\"additionalProperties\":{\"type\":\"string\"}," +
-            "\"propertyNames\":{\"type\":\"string\",\"enum\":[\"Red\",\"Green\",\"Blue\"]}}" +
-        "}," +
-        "\"required\":[\"tags\",\"uniqueIds\",\"labels\",\"byColor\"]," +
-        "\"$defs\":{\"mcp_stub_Color\":{\"type\":\"string\",\"enum\":[\"Red\",\"Green\",\"Blue\"]}}" +
-        "}"
-    );
+    private static final JsonNode REF_LIST_COLLECTIONS = REFS.required("McpTools_listCollections");
 
     // Tool 2: McpTools_submitComposite — nested DTO + opt[DTO] + enum + foreign-string
-    private static final JsonNode REF_SUBMIT_COMPOSITE = ref(
-        "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"," +
-        "\"type\":\"object\"," +
-        "\"properties\":{" +
-          "\"nested\":{\"$ref\":\"#/$defs/mcp_stub_Nested\"}," +
-          "\"maybePoint\":{\"oneOf\":[{\"$ref\":\"#/$defs/mcp_stub_Point\"},{\"type\":\"null\"}]}," +
-          "\"color\":{\"$ref\":\"#/$defs/mcp_stub_Color\"}," +
-          "\"fancy\":{\"type\":\"string\"}" +
-        "}," +
-        "\"required\":[\"nested\",\"color\",\"fancy\"]," +
-        "\"$defs\":{" +
-          "\"mcp_stub_Color\":{\"type\":\"string\",\"enum\":[\"Red\",\"Green\",\"Blue\"]}," +
-          "\"mcp_stub_Nested\":{\"type\":\"object\",\"properties\":{" +
-            "\"point\":{\"$ref\":\"#/$defs/mcp_stub_Point\"}," +
-            "\"color\":{\"$ref\":\"#/$defs/mcp_stub_Color\"}," +
-            "\"label\":{\"oneOf\":[{\"type\":\"string\"},{\"type\":\"null\"}]}" +
-          "},\"required\":[\"point\",\"color\"]}," +
-          "\"mcp_stub_Point\":{\"type\":\"object\",\"properties\":{" +
-            "\"x\":{\"type\":\"integer\",\"format\":\"int32\"}," +
-            "\"y\":{\"type\":\"integer\",\"format\":\"int32\"}" +
-          "},\"required\":[\"x\",\"y\"]}" +
-        "}" +
-        "}"
-    );
+    private static final JsonNode REF_SUBMIT_COMPOSITE = REFS.required("McpTools_submitComposite");
 
     // Tool 3: McpTools_processShape — ADT oneOf + recursive Tree
-    private static final JsonNode REF_PROCESS_SHAPE = ref(
-        "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"," +
-        "\"type\":\"object\"," +
-        "\"properties\":{" +
-          "\"shape\":{\"$ref\":\"#/$defs/mcp_stub_Shape\"}," +
-          "\"tree\":{\"$ref\":\"#/$defs/mcp_stub_Tree\"}" +
-        "}," +
-        "\"required\":[\"shape\",\"tree\"]," +
-        "\"$defs\":{" +
-          "\"mcp_stub_Shape\":{\"oneOf\":[{\"$ref\":\"#/$defs/mcp_stub_Shape_Circle\"},{\"$ref\":\"#/$defs/mcp_stub_Shape_Rect\"}],\"description\":\"ADT discriminator-wrapper encoding: encoded as a single-key JSON object {\\\"<Branch>\\\": { ...branch fields... }} where the key is the branch's short name and the value is that branch's field object. Exactly one branch key is present. Known branches: Circle, Rect.\"}," +
-          "\"mcp_stub_Tree\":{\"type\":\"object\",\"properties\":{" +
-            "\"value\":{\"type\":\"integer\",\"format\":\"int32\"}," +
-            "\"left\":{\"oneOf\":[{\"$ref\":\"#/$defs/mcp_stub_Tree\"},{\"type\":\"null\"}]}," +
-            "\"children\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/mcp_stub_Tree\"}}" +
-          "},\"required\":[\"value\",\"children\"]}," +
-          "\"mcp_stub_Shape_Circle\":{\"type\":\"object\",\"properties\":{" +
-            "\"radius\":{\"type\":\"number\",\"format\":\"double\"}" +
-          "},\"required\":[\"radius\"]}," +
-          "\"mcp_stub_Shape_Rect\":{\"type\":\"object\",\"properties\":{" +
-            "\"w\":{\"type\":\"number\",\"format\":\"double\"}," +
-            "\"h\":{\"type\":\"number\",\"format\":\"double\"}" +
-          "},\"required\":[\"w\",\"h\"]}" +
-        "}" +
-        "}"
-    );
+    private static final JsonNode REF_PROCESS_SHAPE = REFS.required("McpTools_processShape");
 
     // Tool 4: McpTools_processTagged — contract-bearing ADT (T26/D11). `Tagged` is
     // `is HasId`; the HasId contract carries `id: str`, merged into every branch DTO
     // at typing time. Each branch $defs entry has `id` + own field, both required,
     // NO allOf. Branch order in oneOf is declaration order: TagA then TagB.
-    private static final JsonNode REF_PROCESS_TAGGED = ref(
-        "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"," +
-        "\"type\":\"object\"," +
-        "\"properties\":{" +
-          "\"tagged\":{\"$ref\":\"#/$defs/mcp_stub_Tagged\"}" +
-        "}," +
-        "\"required\":[\"tagged\"]," +
-        "\"$defs\":{" +
-          "\"mcp_stub_Tagged\":{\"oneOf\":[{\"$ref\":\"#/$defs/mcp_stub_Tagged_TagA\"},{\"$ref\":\"#/$defs/mcp_stub_Tagged_TagB\"}],\"description\":\"ADT discriminator-wrapper encoding: encoded as a single-key JSON object {\\\"<Branch>\\\": { ...branch fields... }} where the key is the branch's short name and the value is that branch's field object. Exactly one branch key is present. Known branches: TagA, TagB.\"}," +
-          "\"mcp_stub_Tagged_TagA\":{\"type\":\"object\",\"properties\":{" +
-            "\"id\":{\"type\":\"string\"}," +
-            "\"tag\":{\"type\":\"string\"}" +
-          "},\"required\":[\"id\",\"tag\"]}," +
-          "\"mcp_stub_Tagged_TagB\":{\"type\":\"object\",\"properties\":{" +
-            "\"id\":{\"type\":\"string\"}," +
-            "\"weight\":{\"type\":\"integer\",\"format\":\"int32\"}" +
-          "},\"required\":[\"id\",\"weight\"]}" +
-        "}" +
-        "}"
-    );
+    private static final JsonNode REF_PROCESS_TAGGED = REFS.required("McpTools_processTagged");
 
     // Tool 5: McpTools_pagePoints — template-instantiation alias PointPage = Page[Point]
-    private static final JsonNode REF_PAGE_POINTS = ref(
-        "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"," +
-        "\"type\":\"object\"," +
-        "\"properties\":{" +
-          "\"page\":{\"$ref\":\"#/$defs/mcp_stub_PointPage\"}" +
-        "}," +
-        "\"required\":[\"page\"]," +
-        "\"$defs\":{" +
-          "\"mcp_stub_Point\":{\"type\":\"object\",\"properties\":{" +
-            "\"x\":{\"type\":\"integer\",\"format\":\"int32\"}," +
-            "\"y\":{\"type\":\"integer\",\"format\":\"int32\"}" +
-          "},\"required\":[\"x\",\"y\"]}," +
-          "\"mcp_stub_PointPage\":{\"type\":\"object\",\"properties\":{" +
-            "\"items\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/mcp_stub_Point\"}}," +
-            "\"total\":{\"type\":\"integer\",\"format\":\"int32\",\"minimum\":0}" +
-          "},\"required\":[\"items\",\"total\"]}" +
-        "}" +
-        "}"
-    );
+    private static final JsonNode REF_PAGE_POINTS = REFS.required("McpTools_pagePoints");
 
     // Tool 6: McpTools_ping — scalar-only, no $defs
-    private static final JsonNode REF_PING = ref(
-        "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"," +
-        "\"type\":\"object\"," +
-        "\"properties\":{" +
-          "\"seqno\":{\"type\":\"integer\",\"format\":\"int32\"}," +
-          "\"label\":{\"type\":\"string\"}" +
-        "}," +
-        "\"required\":[\"seqno\",\"label\"]" +
-        "}"
-    );
+    private static final JsonNode REF_PING = REFS.required("McpTools_ping");
 
     // Tool 7: McpTools_describePricing — single scalar field tier: str (D34/T125)
-    private static final JsonNode REF_DESCRIBE_PRICING = ref(
-        "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\"," +
-        "\"type\":\"object\"," +
-        "\"properties\":{" +
-          "\"tier\":{\"type\":\"string\"}" +
-        "}," +
-        "\"required\":[\"tier\"]" +
-        "}"
-    );
+    private static final JsonNode REF_DESCRIBE_PRICING = REFS.required("McpTools_describePricing");
 
     // T128: Expected description for McpTools_describePricing.
     // This is the output of McpDocs.flatten on the multi-line /** ... */ doc in

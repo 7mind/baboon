@@ -281,119 +281,18 @@ class McpTests extends AnyFlatSpec with Matchers {
       identity,
     )
 
-  private val refPing: Json = parseRef("McpTools_ping",
-    """{
-      |  "$schema": "https://json-schema.org/draft/2020-12/schema",
-      |  "type": "object",
-      |  "properties": {
-      |    "seqno": { "type": "integer", "format": "int32" },
-      |    "label": { "type": "string" }
-      |  },
-      |  "required": ["seqno", "label"]
-      |}""".stripMargin)
+  // The seven reference values live in test/mcp-input-schemas.json, shared by the seven
+  // sync MCP lanes; test-gen-scala-mcp copies it into the project root.
+  private val refs: Map[String, Json] =
+    parseRef("mcp-input-schemas.json", java.nio.file.Files.readString(java.nio.file.Paths.get("mcp-input-schemas.json"))).asObject.get.toMap
 
-  private val refListCollections: Json = parseRef("McpTools_listCollections",
-    """{
-      |  "$schema": "https://json-schema.org/draft/2020-12/schema",
-      |  "type": "object",
-      |  "properties": {
-      |    "tags":      { "type": "array", "items": { "type": "string" } },
-      |    "uniqueIds": { "type": "array", "items": { "type": "string", "format": "int64" }, "uniqueItems": true },
-      |    "labels":    { "type": "object", "additionalProperties": { "type": "string" } },
-      |    "byColor":   {
-      |      "type": "object",
-      |      "additionalProperties": { "type": "string" },
-      |      "propertyNames": { "type": "string", "enum": ["Red", "Green", "Blue"] }
-      |    }
-      |  },
-      |  "required": ["tags", "uniqueIds", "labels", "byColor"],
-      |  "$defs": {
-      |    "mcp_stub_Color": {
-      |      "type": "string",
-      |      "enum": ["Red", "Green", "Blue"]
-      |    }
-      |  }
-      |}""".stripMargin)
+  private val refPing: Json = refs("McpTools_ping")
 
-  private val refSubmitComposite: Json = parseRef("McpTools_submitComposite",
-    """{
-      |  "$schema": "https://json-schema.org/draft/2020-12/schema",
-      |  "type": "object",
-      |  "properties": {
-      |    "nested":     { "$ref": "#/$defs/mcp_stub_Nested" },
-      |    "maybePoint": { "oneOf": [{ "$ref": "#/$defs/mcp_stub_Point" }, { "type": "null" }] },
-      |    "color":      { "$ref": "#/$defs/mcp_stub_Color" },
-      |    "fancy":      { "type": "string" }
-      |  },
-      |  "required": ["nested", "color", "fancy"],
-      |  "$defs": {
-      |    "mcp_stub_Color": {
-      |      "type": "string",
-      |      "enum": ["Red", "Green", "Blue"]
-      |    },
-      |    "mcp_stub_Nested": {
-      |      "type": "object",
-      |      "properties": {
-      |        "point": { "$ref": "#/$defs/mcp_stub_Point" },
-      |        "color": { "$ref": "#/$defs/mcp_stub_Color" },
-      |        "label": { "oneOf": [{ "type": "string" }, { "type": "null" }] }
-      |      },
-      |      "required": ["point", "color"]
-      |    },
-      |    "mcp_stub_Point": {
-      |      "type": "object",
-      |      "properties": {
-      |        "x": { "type": "integer", "format": "int32" },
-      |        "y": { "type": "integer", "format": "int32" }
-      |      },
-      |      "required": ["x", "y"]
-      |    }
-      |  }
-      |}""".stripMargin)
+  private val refListCollections: Json = refs("McpTools_listCollections")
 
-  private val refProcessShape: Json = parseRef("McpTools_processShape",
-    """{
-      |  "$schema": "https://json-schema.org/draft/2020-12/schema",
-      |  "type": "object",
-      |  "properties": {
-      |    "shape": { "$ref": "#/$defs/mcp_stub_Shape" },
-      |    "tree":  { "$ref": "#/$defs/mcp_stub_Tree" }
-      |  },
-      |  "required": ["shape", "tree"],
-      |  "$defs": {
-      |    "mcp_stub_Shape": {
-      |      "oneOf": [
-      |        { "$ref": "#/$defs/mcp_stub_Shape_Circle" },
-      |        { "$ref": "#/$defs/mcp_stub_Shape_Rect" }
-      |      ],
-      |      "description": "ADT discriminator-wrapper encoding: encoded as a single-key JSON object {\"<Branch>\": { ...branch fields... }} where the key is the branch's short name and the value is that branch's field object. Exactly one branch key is present. Known branches: Circle, Rect."
-      |    },
-      |    "mcp_stub_Shape_Circle": {
-      |      "type": "object",
-      |      "properties": {
-      |        "radius": { "type": "number", "format": "double" }
-      |      },
-      |      "required": ["radius"]
-      |    },
-      |    "mcp_stub_Shape_Rect": {
-      |      "type": "object",
-      |      "properties": {
-      |        "w": { "type": "number", "format": "double" },
-      |        "h": { "type": "number", "format": "double" }
-      |      },
-      |      "required": ["w", "h"]
-      |    },
-      |    "mcp_stub_Tree": {
-      |      "type": "object",
-      |      "properties": {
-      |        "value":    { "type": "integer", "format": "int32" },
-      |        "left":     { "oneOf": [{ "$ref": "#/$defs/mcp_stub_Tree" }, { "type": "null" }] },
-      |        "children": { "type": "array", "items": { "$ref": "#/$defs/mcp_stub_Tree" } }
-      |      },
-      |      "required": ["value", "children"]
-      |    }
-      |  }
-      |}""".stripMargin)
+  private val refSubmitComposite: Json = refs("McpTools_submitComposite")
+
+  private val refProcessShape: Json = refs("McpTools_processShape")
 
   // processTagged: contract-bearing ADT (T26/D11). `Tagged` is `is HasId`;
   // the HasId contract carries `id: str`, merged into every branch DTO at typing
@@ -401,79 +300,12 @@ class McpTests extends AnyFlatSpec with Matchers {
   // has `id` in properties + required, WITHOUT any allOf merge (H3 lock — see
   // McpInputSchemaEmissionTest.scala "processTagged" case). Branch order in
   // oneOf is declaration order: TagA then TagB.
-  private val refProcessTagged: Json = parseRef("McpTools_processTagged",
-    """{
-      |  "$schema": "https://json-schema.org/draft/2020-12/schema",
-      |  "type": "object",
-      |  "properties": {
-      |    "tagged": { "$ref": "#/$defs/mcp_stub_Tagged" }
-      |  },
-      |  "required": ["tagged"],
-      |  "$defs": {
-      |    "mcp_stub_Tagged": {
-      |      "oneOf": [
-      |        { "$ref": "#/$defs/mcp_stub_Tagged_TagA" },
-      |        { "$ref": "#/$defs/mcp_stub_Tagged_TagB" }
-      |      ],
-      |      "description": "ADT discriminator-wrapper encoding: encoded as a single-key JSON object {\"<Branch>\": { ...branch fields... }} where the key is the branch's short name and the value is that branch's field object. Exactly one branch key is present. Known branches: TagA, TagB."
-      |    },
-      |    "mcp_stub_Tagged_TagA": {
-      |      "type": "object",
-      |      "properties": {
-      |        "id":  { "type": "string" },
-      |        "tag": { "type": "string" }
-      |      },
-      |      "required": ["id", "tag"]
-      |    },
-      |    "mcp_stub_Tagged_TagB": {
-      |      "type": "object",
-      |      "properties": {
-      |        "id":     { "type": "string" },
-      |        "weight": { "type": "integer", "format": "int32" }
-      |      },
-      |      "required": ["id", "weight"]
-      |    }
-      |  }
-      |}""".stripMargin)
+  private val refProcessTagged: Json = refs("McpTools_processTagged")
 
-  private val refPagePoints: Json = parseRef("McpTools_pagePoints",
-    """{
-      |  "$schema": "https://json-schema.org/draft/2020-12/schema",
-      |  "type": "object",
-      |  "properties": {
-      |    "page": { "$ref": "#/$defs/mcp_stub_PointPage" }
-      |  },
-      |  "required": ["page"],
-      |  "$defs": {
-      |    "mcp_stub_Point": {
-      |      "type": "object",
-      |      "properties": {
-      |        "x": { "type": "integer", "format": "int32" },
-      |        "y": { "type": "integer", "format": "int32" }
-      |      },
-      |      "required": ["x", "y"]
-      |    },
-      |    "mcp_stub_PointPage": {
-      |      "type": "object",
-      |      "properties": {
-      |        "items": { "type": "array", "items": { "$ref": "#/$defs/mcp_stub_Point" } },
-      |        "total": { "type": "integer", "format": "int32", "minimum": 0 }
-      |      },
-      |      "required": ["items", "total"]
-      |    }
-      |  }
-      |}""".stripMargin)
+  private val refPagePoints: Json = refs("McpTools_pagePoints")
 
   // D34/T125: scalar-only, single string field, no $defs
-  private val refDescribePricing: Json = parseRef("McpTools_describePricing",
-    """{
-      |  "$schema": "https://json-schema.org/draft/2020-12/schema",
-      |  "type": "object",
-      |  "properties": {
-      |    "tier": { "type": "string" }
-      |  },
-      |  "required": ["tier"]
-      |}""".stripMargin)
+  private val refDescribePricing: Json = refs("McpTools_describePricing")
 
   // ---------------------------------------------------------------------------
   // K1 structural-equality helpers (T7 §5.4).

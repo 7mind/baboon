@@ -67,6 +67,8 @@ rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='build' --excl
   ./test/kt-stub/ "$TEST_DIR/kt-stub/"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='build' --exclude='.gradle' \
   ./test/kt-stub-kmp/ "$TEST_DIR/kt-stub-kmp/"
+rsync -a ./test/kt-stub-shared-tests-overlay/ "$TEST_DIR/kt-stub/"
+rsync -a ./test/kt-stub-shared-tests-overlay/ "$TEST_DIR/kt-stub-kmp/"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='target' \
   ./test/jv-stub/ "$TEST_DIR/jv-stub/"
 rsync -a --exclude='generated-*' --exclude='.dart_tool' --exclude='pubspec.lock' \
@@ -388,19 +390,8 @@ ret success:bool=true
 Run Swift tests with regular ADT codecs.
 
 ```bash
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
 TEST_DIR="${action.test-gen-regular-adt.test_dir}"
-./scripts/swift-check-targets.sh "$TEST_DIR/sw-stub"
-./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
+./scripts/swift-lane.sh "Swift not found, skipping test" bash -ec './scripts/swift-check-targets.sh "$1"; exec ./scripts/swift-xcode.sh "$1" test' _ "$TEST_DIR/sw-stub"
 
 ret success:bool=true
 ```
@@ -437,6 +428,8 @@ rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='build' --excl
   ./test/kt-stub/ "$TEST_DIR/kt-stub/"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='build' --exclude='.gradle' \
   ./test/kt-stub-kmp/ "$TEST_DIR/kt-stub-kmp/"
+rsync -a ./test/kt-stub-shared-tests-overlay/ "$TEST_DIR/kt-stub/"
+rsync -a ./test/kt-stub-shared-tests-overlay/ "$TEST_DIR/kt-stub-kmp/"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='target' \
   ./test/jv-stub/ "$TEST_DIR/jv-stub/"
 rsync -a --exclude='generated-*' --exclude='.dart_tool' --exclude='pubspec.lock' \
@@ -727,19 +720,8 @@ ret success:bool=true
 Run Swift tests with wrapped ADT codecs.
 
 ```bash
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
 TEST_DIR="${action.test-gen-wrapped-adt.test_dir}"
-./scripts/swift-check-targets.sh "$TEST_DIR/sw-stub"
-./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
+./scripts/swift-lane.sh "Swift not found, skipping test" bash -ec './scripts/swift-check-targets.sh "$1"; exec ./scripts/swift-xcode.sh "$1" test' _ "$TEST_DIR/sw-stub"
 
 ret success:bool=true
 ```
@@ -942,17 +924,7 @@ dep action.test-gen-manual
 # in :test-manual-swift — its cache value across runs is high.
 rm -rf ./test/conv-test-sw/.build
 
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping compat gen"
-  ret success:bool=true
-  exit 0
-fi
-
-./scripts/swift-xcode.sh ./test/conv-test-sw run CompatMain
+./scripts/swift-lane.sh "Swift not found, skipping compat gen" ./scripts/swift-xcode.sh ./test/conv-test-sw run CompatMain
 
 ret success:bool=true
 ```
@@ -1189,17 +1161,7 @@ dep action.test-gen-compat-java
 dep action.test-gen-compat-dart
 dep action.test-gen-compat-swift
 
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
-./scripts/swift-xcode.sh ./test/conv-test-sw test
+./scripts/swift-lane.sh "Swift not found, skipping test" ./scripts/swift-xcode.sh ./test/conv-test-sw test
 
 ret success:bool=true
 ```
@@ -1219,6 +1181,7 @@ rm -rf "$TEST_DIR/cs-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' \
   ./test/cs-stub/ "$TEST_DIR/cs-stub/"
+rsync -a ./test/cs-stub-wiring-common/ "$TEST_DIR/cs-stub/"
 rsync -a ./test/cs-stub-either-overlay/ "$TEST_DIR/cs-stub/"
 
 $BABOON_BIN \
@@ -1270,6 +1233,7 @@ rm -rf "$TEST_DIR/cs-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' \
   ./test/cs-stub/ "$TEST_DIR/cs-stub/"
+rsync -a ./test/cs-stub-wiring-common/ "$TEST_DIR/cs-stub/"
 rsync -a ./test/cs-stub-result-overlay/ "$TEST_DIR/cs-stub/"
 
 $BABOON_BIN \
@@ -1321,6 +1285,7 @@ rm -rf "$TEST_DIR/cs-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' \
   ./test/cs-stub/ "$TEST_DIR/cs-stub/"
+rsync -a ./test/cs-stub-wiring-common/ "$TEST_DIR/cs-stub/"
 rsync -a ./test/cs-stub-outcome-overlay/ "$TEST_DIR/cs-stub/"
 
 $BABOON_BIN \
@@ -1371,6 +1336,7 @@ rm -rf "$TEST_DIR/sc-stub"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' \
   ./test/sc-stub/ "$TEST_DIR/sc-stub/"
 rsync -a ./test/sc-stub-either-overlay/ "$TEST_DIR/sc-stub/"
+rsync -a ./test/sc-stub-wiring-common/ "$TEST_DIR/sc-stub/"
 
 $BABOON_BIN \
   --model-dir ./baboon-compiler/src/test/resources/baboon/ \
@@ -1419,6 +1385,7 @@ rm -rf "$TEST_DIR/sc-stub"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' \
   ./test/sc-stub/ "$TEST_DIR/sc-stub/"
 rsync -a ./test/sc-stub-result-overlay/ "$TEST_DIR/sc-stub/"
+rsync -a ./test/sc-stub-wiring-common/ "$TEST_DIR/sc-stub/"
 
 $BABOON_BIN \
   --model-dir ./baboon-compiler/src/test/resources/baboon/ \
@@ -1467,6 +1434,7 @@ rm -rf "$TEST_DIR/sc-stub"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' \
   ./test/sc-stub/ "$TEST_DIR/sc-stub/"
 rsync -a ./test/sc-stub-outcome-overlay/ "$TEST_DIR/sc-stub/"
+rsync -a ./test/sc-stub-wiring-common/ "$TEST_DIR/sc-stub/"
 
 $BABOON_BIN \
   --model-dir ./baboon-compiler/src/test/resources/baboon/ \
@@ -1515,6 +1483,7 @@ rm -rf "$TEST_DIR/sc-stub"
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' \
   ./test/sc-stub/ "$TEST_DIR/sc-stub/"
 rsync -a ./test/sc-stub-hkt-overlay/ "$TEST_DIR/sc-stub/"
+rsync -a ./test/sc-stub-wiring-common/ "$TEST_DIR/sc-stub/"
 
 $BABOON_BIN \
   --model-dir ./baboon-compiler/src/test/resources/baboon/ \
@@ -1632,6 +1601,7 @@ $BABOON_BIN \
   --service-result-type="Result" \
   '--service-result-pattern=<$success, $error>'
 
+rsync -a ./test/ts-stub-wiring-common-overlay/ "$TEST_DIR/ts-stub/"
 rsync -a ./test/ts-stub-result-overlay/ "$TEST_DIR/ts-stub/"
 
 ret success:bool=true
@@ -1682,6 +1652,7 @@ $BABOON_BIN \
   --service-result-type="Outcome" \
   '--service-result-pattern=<$success>'
 
+rsync -a ./test/ts-stub-wiring-common-overlay/ "$TEST_DIR/ts-stub/"
 rsync -a ./test/ts-stub-outcome-overlay/ "$TEST_DIR/ts-stub/"
 
 ret success:bool=true
@@ -1846,6 +1817,7 @@ $BABOON_BIN \
   --rs-generate-mcp-server=true
 
 rsync -a ./test/rust-stub-mcp-overlay/ "$TEST_DIR/rs-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/rs-stub/tests/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -1899,6 +1871,7 @@ $BABOON_BIN \
   --kt-generate-mcp-server=true
 
 rsync -a ./test/kotlin-stub-mcp-overlay/ "$TEST_DIR/kt-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/kt-stub/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -2010,6 +1983,7 @@ $BABOON_BIN \
   --jv-generate-mcp-server=true
 
 rsync -a ./test/java-stub-mcp-overlay/ "$TEST_DIR/jv-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/jv-stub/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -2250,6 +2224,7 @@ rm -rf "$TEST_DIR/py-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' --exclude='.venv' \
   ./test/py-stub/ "$TEST_DIR/py-stub/"
+rsync -a ./test/py-stub-wiring-common/ "$TEST_DIR/py-stub/"
 rsync -a ./test/py-stub-either-overlay/ "$TEST_DIR/py-stub/"
 
 $BABOON_BIN \
@@ -2301,6 +2276,7 @@ rm -rf "$TEST_DIR/py-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' --exclude='.venv' \
   ./test/py-stub/ "$TEST_DIR/py-stub/"
+rsync -a ./test/py-stub-wiring-common/ "$TEST_DIR/py-stub/"
 rsync -a ./test/py-stub-result-overlay/ "$TEST_DIR/py-stub/"
 
 $BABOON_BIN \
@@ -2352,6 +2328,7 @@ rm -rf "$TEST_DIR/py-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='bin' --exclude='obj' --exclude='target' --exclude='project/target' --exclude='.venv' \
   ./test/py-stub/ "$TEST_DIR/py-stub/"
+rsync -a ./test/py-stub-wiring-common/ "$TEST_DIR/py-stub/"
 rsync -a ./test/py-stub-outcome-overlay/ "$TEST_DIR/py-stub/"
 
 $BABOON_BIN \
@@ -2493,6 +2470,7 @@ rm -rf "$TEST_DIR/kt-stub"
 
 rsync -a --exclude='Generated*' --exclude='generated-*' --exclude='build' --exclude='.gradle' \
   ./test/kt-stub/ "$TEST_DIR/kt-stub/"
+rsync -a ./test/kt-stub-shared-tests-overlay/ "$TEST_DIR/kt-stub/"
 
 $BABOON_BIN \
   --model-dir ./baboon-compiler/src/test/resources/baboon/ \
@@ -2967,18 +2945,8 @@ ret test_dir:string="$TEST_DIR"
 Run Swift cross-domain muxer + per-domain wiring tests.
 
 ```bash
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
 TEST_DIR="${action.test-gen-sw-wiring.test_dir}"
-./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test --filter WiringTests
+./scripts/swift-lane.sh "Swift not found, skipping test" ./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test --filter WiringTests
 
 ret success:bool=true
 ```
@@ -3021,18 +2989,8 @@ Build and run the async Swift wiring smoke package: confirms the generated
 type-check against the runtime and round-trip in-process (JSON + UEBA).
 
 ```bash
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
 TEST_DIR="${action.test-gen-sw-wiring-async.test_dir}"
-./scripts/swift-xcode.sh "$TEST_DIR/sw-async" run AsyncMain
+./scripts/swift-lane.sh "Swift not found, skipping test" ./scripts/swift-xcode.sh "$TEST_DIR/sw-async" run AsyncMain
 
 ret success:bool=true
 ```
@@ -3081,18 +3039,8 @@ runtime and link. The bar is compile/link (`swift build`); the package also
 round-trips in-process when run.
 
 ```bash
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
 TEST_DIR="${action.test-gen-sw-wiring-errors.test_dir}"
-./scripts/swift-xcode.sh "$TEST_DIR/sw-errors" build
+./scripts/swift-lane.sh "Swift not found, skipping test" ./scripts/swift-xcode.sh "$TEST_DIR/sw-errors" build
 
 ret success:bool=true
 ```
@@ -3204,6 +3152,7 @@ $BABOON_BIN \
   --scala-generate-mcp-server=true
 
 rsync -a ./test/scala-stub-mcp-overlay/ "$TEST_DIR/scala-stub-mcp/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/scala-stub-mcp/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -3316,6 +3265,7 @@ $BABOON_BIN \
   --py-generate-mcp-server=true
 
 rsync -a ./test/py-stub-mcp-overlay/ "$TEST_DIR/py-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/py-stub/BaboonTests/mcp/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -4511,6 +4461,7 @@ mv "$TEST_DIR/dt-stub/lib/baboon_mcp_runtime.dart" "$TEST_DIR/dt-stub/packages/b
 
 # Apply MCP overlay (test file + updated pubspec with collection dep)
 rsync -a ./test/dart-stub-mcp-overlay/ "$TEST_DIR/dt-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/dt-stub/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -4655,6 +4606,7 @@ fi
 
 # Apply MCP overlay (Package.swift + McpTests target).
 rsync -a ./test/swift-stub-mcp-overlay/ "$TEST_DIR/sw-stub/"
+cp ./test/mcp-input-schemas.json "$TEST_DIR/sw-stub/Tests/McpTests/"
 
 ret success:bool=true
 ret test_dir:string="$TEST_DIR"
@@ -4671,18 +4623,8 @@ field (Swift force-unwrap traps, so the missing-field trigger used by the GC-lan
 replicas is deliberately avoided).
 
 ```bash
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
 TEST_DIR="${action.test-gen-swift-mcp.test_dir}"
-./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
+./scripts/swift-lane.sh "Swift not found, skipping test" ./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
 
 ret success:bool=true
 ```
@@ -5488,17 +5430,7 @@ fi
 
 rsync -a ./test/swift-stub-mcp-zero-overlay/ "$TEST_DIR/sw-stub/"
 
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
-./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
+./scripts/swift-lane.sh "Swift not found, skipping test" ./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
 
 ret success:bool=true
 ```
@@ -5918,18 +5850,8 @@ Async sibling of `test-swift-mcp`. Scaffold only — expected RED until the
 Swift async-MCP backend fix lands.
 
 ```bash
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
 TEST_DIR="${action.test-gen-swift-mcp-async.test_dir}"
-./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
+./scripts/swift-lane.sh "Swift not found, skipping test" ./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
 
 ret success:bool=true
 ```
@@ -5986,18 +5908,8 @@ the public T114 routable surface (`AnyRoutableMcpServer`); never a member's
 handle(). Assertions are unconditional XCTest checks (Swift `assert` is vacuous).
 
 ```bash
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
 TEST_DIR="${action.test-gen-swift-mcp-mux.test_dir}"
-./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
+./scripts/swift-lane.sh "Swift not found, skipping test" ./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
 
 ret success:bool=true
 ```
@@ -6054,18 +5966,8 @@ round-trip (cooperative suspension, not a blocking bridge). Assertions are
 unconditional XCTest checks.
 
 ```bash
-if ! command -v swift &> /dev/null; then
-  if [[ "$(uname)" == "Linux" ]]; then
-    echo "Swift is required on Linux but was not found in PATH" >&2
-    exit 1
-  fi
-  echo "Swift not found, skipping test"
-  ret success:bool=true
-  exit 0
-fi
-
 TEST_DIR="${action.test-gen-swift-mcp-mux-async.test_dir}"
-./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
+./scripts/swift-lane.sh "Swift not found, skipping test" ./scripts/swift-xcode.sh "$TEST_DIR/sw-stub" test
 
 ret success:bool=true
 ```

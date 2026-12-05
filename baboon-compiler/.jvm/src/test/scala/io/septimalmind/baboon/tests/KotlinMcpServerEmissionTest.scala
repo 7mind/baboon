@@ -99,14 +99,6 @@ abstract class KotlinMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: BaboonT
     loader.load(baboons)
   }
 
-  private val expectedToolNames = List(
-    "McpTools_listCollections",
-    "McpTools_submitComposite",
-    "McpTools_processShape",
-    "McpTools_pagePoints",
-    "McpTools_ping",
-  )
-
   "Kotlin MCP server generator (mcp-stub-ok fixture)" should {
 
     "emit a per-service MCP server + runtime with the contract shape when --kt-generate-mcp-server=true" in {
@@ -156,9 +148,7 @@ abstract class KotlinMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: BaboonT
           )
 
           // Tool registry: all 5 tool names present, in declaration order, mapped to methodName.
-          expectedToolNames.foreach(n => assert(server.contains(s""""$n""""), s"tool name $n missing:\n$server"))
-          val nameOrder = expectedToolNames.map(n => server.indexOf(s""""$n""""))
-          assert(nameOrder == nameOrder.sorted && nameOrder.forall(_ >= 0), s"tool names not in declaration order: $nameOrder")
+          McpServerEmissionChecks.assertToolsInDeclarationOrder(server, n => s""""$n"""")
           // Tool entries map to BaboonMethodId with verbatim lowercase wire names.
           assert(
             server.contains("""BaboonMethodId("McpTools", "ping")"""),

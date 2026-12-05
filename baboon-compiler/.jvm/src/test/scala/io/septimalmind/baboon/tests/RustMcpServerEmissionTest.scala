@@ -101,14 +101,6 @@ abstract class RustMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: BaboonTes
     loader.load(baboons)
   }
 
-  private val expectedToolNames = List(
-    "McpTools_listCollections",
-    "McpTools_submitComposite",
-    "McpTools_processShape",
-    "McpTools_pagePoints",
-    "McpTools_ping",
-  )
-
   "Rust MCP server generator (mcp-stub-ok fixture)" should {
 
     "emit a per-service MCP server + runtime with the contract shape when --rust-generate-mcp-server=true" in {
@@ -161,14 +153,7 @@ abstract class RustMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: BaboonTes
           )
 
           // Tool registry: all 5 tool names present, in declaration order, mapped to method_name.
-          expectedToolNames.foreach(n =>
-            assert(server.contains(s"""name: "$n""""), s"tool name $n missing:\n$server"),
-          )
-          val nameOrder = expectedToolNames.map(n => server.indexOf(s"""name: "$n""""))
-          assert(
-            nameOrder == nameOrder.sorted && nameOrder.forall(_ >= 0),
-            s"tool names not in declaration order: $nameOrder",
-          )
+          McpServerEmissionChecks.assertToolsInDeclarationOrder(server, n => s"""name: "$n"""")
           // Tool entries contain BaboonMethodId with verbatim lowercase wire names.
           assert(
             server.contains("""method_name: "ping".to_string()"""),

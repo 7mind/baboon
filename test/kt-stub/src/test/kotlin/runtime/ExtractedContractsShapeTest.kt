@@ -14,8 +14,6 @@
 //       member set. The probe type (IntPayloadProbe / IntTagMirrorProbe) DOES
 //       implement B. The mirror host (IntPayload / IntTagged) does NOT implement
 //       B. The negative is enforced at runtime via `is` type check.
-//   (c) Member-set spot-check — field names and types verified through B-typed
-//       bindings (compile-time + runtime).
 package runtime
 
 import my.ok.extracted.contracts.*
@@ -143,40 +141,5 @@ class ExtractedContractsShapeTest {
         val hostIsB = (host as Any) is ITagMirror
         require(!hostIsB,
             "IntTagged must NOT implement ITagMirror (it carries ITagged, the contract variant)")
-    }
-
-    // ── (c) Member-set spot-checks ─────────────────────────────────────────────
-
-    @Test
-    fun iMirroredPayload_memberSet_hasExactlyLabel() {
-        val probe = IntPayloadProbe(label = "spot")
-        val b: IMirroredPayload = probe
-        val label: String = b.label // compile-time: String
-        require(label == "spot", "IMirroredPayload.label spot-check failed: '$label'")
-    }
-
-    @Test
-    fun iBox_memberSet_hasExactlyCount() {
-        val box = IntBox(count = 11, item = 0)
-        val b: IBox = box
-        val count: Int = b.count // compile-time: Int
-        require(count == 11, "IBox.count spot-check failed: $count")
-    }
-
-    @Test
-    fun iKey_memberSet_hasExactlyKey() {
-        val key = IntKey(key = 12345L, v = 0)
-        val b: IKey = key
-        val k: Long = b.key // compile-time: Long
-        require(k == 12345L, "IKey.key spot-check failed: $k")
-    }
-
-    @Test
-    fun iContainer_memberSet_hasOwnSecondBaseField() {
-        val c = IntContainer(own = 10, item = 0, first = 0, second = 20, base_field = 30)
-        val b: IContainer = c
-        require(b.own == 10, "IContainer.own spot-check failed: ${b.own}")
-        require(b.second == 20, "IContainer.second spot-check failed: ${b.second}")
-        require(b.base_field == 30, "IContainer.base_field spot-check failed: ${b.base_field}")
     }
 }

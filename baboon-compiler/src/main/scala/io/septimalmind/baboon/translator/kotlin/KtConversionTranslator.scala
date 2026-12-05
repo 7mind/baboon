@@ -305,30 +305,8 @@ class KtConversionTranslator[F[+_, +_]: Error2](
         q"""listOfNotNull($fieldRef?.let { e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)} })"""
       case (TypeId.Builtins.opt, TypeId.Builtins.set) =>
         q"""setOfNotNull($fieldRef?.let { e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)} })"""
-      case (TypeId.Builtins.opt, TypeId.Builtins.opt) =>
-        q"""$fieldRef?.let { e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)} }"""
-
-      case (TypeId.Builtins.lst, TypeId.Builtins.lst) =>
-        q"""$fieldRef.map { e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)} }"""
-      case (TypeId.Builtins.lst, TypeId.Builtins.set) =>
-        q"""$fieldRef.map { e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)} }.toSet()"""
-
-      case (TypeId.Builtins.set, TypeId.Builtins.lst) =>
-        q"""$fieldRef.map { e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)} }"""
-      case (TypeId.Builtins.set, TypeId.Builtins.set) =>
-        q"""$fieldRef.map { e -> ${transfer(newArgs.head, tmp, depth, oldArgs.head)} }.toSet()"""
-
-      case (TypeId.Builtins.map, TypeId.Builtins.map) =>
-        val keyRef = q"k"
-        val valRef = q"v"
-        q"""$fieldRef.map { (k, v) -> (${transfer(newArgs.head, keyRef, 1, oldArgs.head)}) to (${transfer(
-            newArgs.last,
-            valRef,
-            1,
-            oldArgs.last,
-          )}) }.toMap()"""
       case _ =>
-        throw new IllegalStateException("Unsupported collection swap")
+        transfer(op.newTpe, fieldRef, 1, op.oldTpe)
     }
   }
 }

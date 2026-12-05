@@ -28,7 +28,8 @@ let package = Package(
         .testTarget(
             name: "McpTests",
             dependencies: ["BaboonRuntime", "McpStub"],
-            path: "Tests/McpTests"
+            path: "Tests/McpTests",
+            resources: [.copy("mcp-input-schemas.json")]
         ),
     ]
 )

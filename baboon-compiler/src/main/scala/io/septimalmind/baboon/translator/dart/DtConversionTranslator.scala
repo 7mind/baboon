@@ -394,34 +394,8 @@ class DtConversionTranslator[F[+_, +_]: Error2](
           q"""[(() { final e = $fieldRef!; return ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head), isPromotable = true)}; })()]""",
         )
         q"""($fieldRef != null) ? $single : ${DtCollectionBuilders.emptySet(newArgs.head, elementType)}"""
-      case (TypeId.Builtins.opt, TypeId.Builtins.opt) =>
-        q"""($fieldRef != null) ? (() { final e = $fieldRef!; return ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head), isPromotable = true)}; })() : null"""
-
-      case (TypeId.Builtins.lst, TypeId.Builtins.lst) =>
-        q"""$fieldRef.map((e) => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head), isPromotable = true)}).toList()"""
-      case (TypeId.Builtins.lst, TypeId.Builtins.set) =>
-        DtCollectionBuilders.setFrom(newArgs.head, q"""$fieldRef.map((e) => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head), isPromotable = true)})""")
-
-      case (TypeId.Builtins.set, TypeId.Builtins.lst) =>
-        q"""$fieldRef.map((e) => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head), isPromotable = true)}).toList()"""
-      case (TypeId.Builtins.set, TypeId.Builtins.set) =>
-        DtCollectionBuilders.setFrom(newArgs.head, q"""$fieldRef.map((e) => ${transfer(newArgs.head, tmp, depth, Some(oldArgs.head), isPromotable = true)})""")
-
-      case (TypeId.Builtins.map, TypeId.Builtins.map) =>
-        val kv = q"entry.key"
-        val vv = q"entry.value"
-        DtCollectionBuilders.mapFromEntries(
-          newArgs.head,
-          q"""$fieldRef.entries.map((entry) => MapEntry(${transfer(newArgs.head, kv, 1, Some(oldArgs.head), isPromotable = false)}, ${transfer(
-              newArgs.last,
-              vv,
-              1,
-              Some(oldArgs.last),
-              isPromotable = false,
-            )}))""",
-        )
       case _ =>
-        throw new IllegalStateException("Unsupported collection swap")
+        transfer(op.newTpe, fieldRef, 1, Some(op.oldTpe))
     }
   }
 }

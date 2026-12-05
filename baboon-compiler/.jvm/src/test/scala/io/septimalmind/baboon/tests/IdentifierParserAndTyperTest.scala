@@ -214,9 +214,7 @@ abstract class IdentifierParserAndTyperTestBase[F[+_, +_]: Error2: TagKK: Baboon
     name: String,
   ): F[Nothing, Either[NEList[BaboonIssue], Domain]] = {
     val input = makeInput(name, content)
-    parser.parse(input).flatMap(typer.process).map(Right(_): Either[NEList[BaboonIssue], Domain]).catchAll {
-      errs => F.pure(Left(errs): Either[NEList[BaboonIssue], Domain])
-    }
+    F.attempt(parser.parse(input).flatMap(typer.process))
   }
 
   "baboon templated id — T49" should {

@@ -103,14 +103,6 @@ abstract class JavaMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: BaboonTes
     loader.load(baboons)
   }
 
-  private val expectedToolNames = List(
-    "McpTools_listCollections",
-    "McpTools_submitComposite",
-    "McpTools_processShape",
-    "McpTools_pagePoints",
-    "McpTools_ping",
-  )
-
   "Java MCP server generator (mcp-stub-ok fixture)" should {
 
     "emit a per-service MCP server + runtime with the contract shape when --jv-generate-mcp-server=true" in {
@@ -158,9 +150,7 @@ abstract class JavaMcpServerEmissionTestBase[F[+_, +_]: Error2: TagKK: BaboonTes
           )
 
           // Tool registry: all 5 tool names present, in declaration order.
-          expectedToolNames.foreach(n => assert(server.contains(s""""$n""""), s"tool name $n missing:\n$server"))
-          val nameOrder = expectedToolNames.map(n => server.indexOf(s""""$n""""))
-          assert(nameOrder == nameOrder.sorted && nameOrder.forall(_ >= 0), s"tool names not in declaration order: $nameOrder")
+          McpServerEmissionChecks.assertToolsInDeclarationOrder(server, n => s""""$n"""")
           // Tool entries map to BaboonMethodId with verbatim lowercase wire names.
           assert(
             server.contains("""new BaboonMethodId("McpTools", "ping")"""),

@@ -1,6 +1,5 @@
 package io.septimalmind.baboon.translator.java
 
-import io.septimalmind.baboon.CompilerTarget.JvTarget
 import io.septimalmind.baboon.translator.java.JvTypes.*
 import io.septimalmind.baboon.typer.BaboonEnquiries
 import io.septimalmind.baboon.typer.model.*
@@ -12,7 +11,6 @@ import io.septimalmind.baboon.translator.DomainEnquiries
 
 trait JvCodecFixtureTranslator {
   def translate(definition: DomainMember.User): Option[TextTree[JvValue]]
-  def fixtureTpe(definition: DomainMember.User): Option[TextTree[JvValue]]
 }
 
 object JvCodecFixtureTranslator {
@@ -27,7 +25,6 @@ object JvCodecFixtureTranslator {
   private case object FixJson extends FixtureFormat
 
   final class Impl(
-    target: JvTarget,
     domainTypes: JvDomainTypes,
     domainEnquiries: DomainEnquiries,
     domain: Domain,
@@ -45,39 +42,6 @@ object JvCodecFixtureTranslator {
         case _: Typedef.Enum                                                    => None
         case _: Typedef.Foreign                                                 => None
         case _: Typedef.Service                                                 => None
-      }
-    }
-
-    override def fixtureTpe(definition: DomainMember.User): Option[TextTree[JvValue]] = {
-      target.output.fixturesOutput.flatMap {
-        _ =>
-          definition.defn.id.owner match {
-            case o: Owner.Adt =>
-              for {
-                did <- defnFixtureId(definition)
-                oid <- defnFixtureId(domain.defs.meta.nodes(o.id))
-              } yield {
-                q"$oid.$did"
-              }
-            case _ => defnFixtureId(definition)
-          }
-      }
-    }
-
-    private def defnFixtureId(definition: DomainMember): Option[TextTree[JvValue]] = {
-      definition match {
-        case _: DomainMember.Builtin => None
-        case u: DomainMember.User =>
-          u.defn match {
-            case _ if domainEnquiries.hasForeignType(u, BaboonLang.Java) => None
-            case _ if domainEnquiries.isRecursiveTypedef(u)              => None
-            case _: Typedef.Contract                                       => None
-            case _: Typedef.Enum                                           => None
-            case _: Typedef.Foreign                                        => None
-            case _: Typedef.Service                                        => None
-            case dto: Typedef.Dto                                          => Some(fixtureTpeName(dto.id))
-            case adt: Typedef.Adt                                          => Some(fixtureTpeName(adt.id))
-          }
       }
     }
 

@@ -223,29 +223,6 @@ public class McpMuxTests {
         }
     }
 
-    @Test
-    public void sec1_toolsList_negativeControl_wrongOrderNotAccepted() throws Exception {
-        var mux     = makeMuxer();
-        var session = new McpSession();
-        initSession(mux, session);
-
-        var resp = send(mux, session,
-            new JsonRpcRequest(MAPPER.readTree("2"), "tools/list", null));
-
-        var toolsArray = resp.result.get("tools");
-        // This interleaved order must NOT be equal to the actual order.
-        List<String> wrongOrder = List.of(
-            "UserService_createUser",
-            "OrderService_placeOrder",
-            "UserService_getUser",
-            "OrderService_cancelOrder"
-        );
-        var actualNames = new java.util.ArrayList<String>();
-        toolsArray.forEach(t -> actualNames.add(t.get("name").textValue()));
-        assertNotEquals(wrongOrder, actualNames,
-            "NEGATIVE CONTROL: interleaved order must NOT match actual registration-then-declaration order");
-    }
-
     // ---------------------------------------------------------------------------
     // §2 — tools/call routes to the correct owning service
     // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-// PR-26.6 (M26) — Kotlin KMP mirror of Scala ForeignMapKeyRoundTripSpec (PR-I.1b-N01).
+// PR-26.6 (M26) — Kotlin (JVM and KMP) mirror of Scala ForeignMapKeyRoundTripSpec (PR-I.1b-N01).
 //
 // Round-trip test for the wrapper-around-foreign chain. The fixture is the M19
 // my.ok.m19.foreign.baboon model, which defines:
@@ -13,10 +13,6 @@
 //   2. JSON decode of the canonical wire string → structural equality with the
 //      source Holder.
 //
-// Mirrored from test/kt-stub/src/test/kotlin/runtime/ForeignMapKeyRoundTripTest.kt.
-// No KMP-specific adaptation needed: the test uses only kotlinx.serialization
-// (multiplatform-friendly) and generated Holder_JsonCodec.
-//
 // NOTE: UEBA round-trip is intentionally NOT tested here. ItemKey_UEBACodec
 // delegates to FStr_UEBACodec which throws IllegalArgumentException("String is
 // a foreign type") — the host is expected to supply a hand-written UEBA codec
@@ -26,7 +22,7 @@
 // ForeignMapKeyRoundTripTests.swift / ForeignMapKeyRoundTripSpec.scala.
 //
 // Generated symbols are produced by mdl :test-gen-regular-adt under
-// target/test-regular/kt-stub-kmp/.
+// target/test-regular/kt-stub{,-kmp}/.
 package runtime
 
 import baboon.runtime.shared.BaboonCodecContext

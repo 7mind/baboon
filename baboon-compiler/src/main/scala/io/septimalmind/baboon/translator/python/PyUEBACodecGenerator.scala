@@ -337,16 +337,10 @@ class PyUEBACodecGenerator(
           case s: TypeId.BuiltinScalar =>
             PyScalarCodecOps.encode(s, writerRef, ref)
           case u: TypeId.User =>
-            domain.defs.meta.nodes(u) match {
-              case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                f.bindings.get(BaboonLang.Py) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkEncoder(aliasedRef, ref, writerRef)
-                  case _ =>
-                    val target = codecType(u)
-                    q"$target.instance().encode(ctx, $writerRef, $ref)"
-                }
-              case _ =>
+            BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Py) match {
+              case Some(aliasedRef) =>
+                mkEncoder(aliasedRef, ref, writerRef)
+              case None =>
                 val target = codecType(u)
                 q"$target.instance().encode(ctx, $writerRef, $ref)"
             }
@@ -377,14 +371,10 @@ class PyUEBACodecGenerator(
           case s: TypeId.BuiltinScalar =>
             PyScalarCodecOps.decode(s, q"wire")
           case u: TypeId.User =>
-            domain.defs.meta.nodes(u) match {
-              case DomainMember.User(_, f: Typedef.Foreign, _, _) =>
-                f.bindings.get(BaboonLang.Py) match {
-                  case Some(Typedef.ForeignEntry(_, Typedef.ForeignMapping.BaboonRef(aliasedRef))) =>
-                    mkDecoder(aliasedRef)
-                  case _ => q"${codecType(u)}.instance().decode(ctx, wire)"
-                }
-              case _ => q"${codecType(u)}.instance().decode(ctx, wire)"
+            BaboonEnquiries.baboonAlias(domain.defs.meta.nodes(u), BaboonLang.Py) match {
+              case Some(aliasedRef) =>
+                mkDecoder(aliasedRef)
+              case None => q"${codecType(u)}.instance().decode(ctx, wire)"
             }
         }
       case c: TypeRef.Constructor =>
