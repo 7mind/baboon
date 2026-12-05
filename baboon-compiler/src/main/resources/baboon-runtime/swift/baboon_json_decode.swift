@@ -40,16 +40,47 @@ public enum BaboonJsonDecode {
         return v
     }
 
+    /// A JSON number as an integer of type `T`. A value outside the range of `T` throws: it is
+    /// never narrowed into the range (docs/json-codecs.md, "Integer ranges").
+    public static func integer<T: FixedWidthInteger>(_ wire: Any, _ what: String, _ type: T.Type) throws -> T {
+        let n = try number(wire, what)
+        guard let v = exact(n, type) else { throw outOfRange(n, what, type) }
+        return v
+    }
+
     /// `i64` wire form: a decimal string (canonical) or a JSON number (legacy).
     public static func int64(_ wire: Any, _ what: String) throws -> Int64 {
         if let s = wire as? String { return try parse(s, what, Int64.self) }
-        return Int64(truncatingIfNeeded: try number(wire, what).int64Value)
+        return try integer(wire, what, Int64.self)
     }
 
-    /// `u64` wire form: a decimal string (canonical) or a JSON number (legacy).
+    /// `u64` wire form: a decimal string (canonical) or a JSON number (legacy). A writer with a
+    /// signed carrier used to produce `u64` as a signed JSON number, so a negative number down to
+    /// `Int64.min` is that legacy form (docs/json-codecs.md, "64-bit integers").
     public static func uint64(_ wire: Any, _ what: String) throws -> UInt64 {
         if let s = wire as? String { return try parse(s, what, UInt64.self) }
-        return UInt64(truncatingIfNeeded: try number(wire, what).uint64Value)
+        let n = try number(wire, what)
+        if let v = exact(n, UInt64.self) { return v }
+        if let legacy = exact(n, Int64.self) { return UInt64(bitPattern: legacy) }
+        throw outOfRange(n, what, UInt64.self)
+    }
+
+    /// The value of `n` as a `T`, or nil when `T` cannot hold it. JSONSerialization yields an
+    /// integer-typed number for an integer literal that fits a 64-bit carrier and a decimal, which
+    /// keeps every digit, for the other integer literals; the remaining numbers are doubles. A
+    /// fraction is truncated toward zero as before.
+    private static func exact<T: FixedWidthInteger>(_ n: NSNumber, _ type: T.Type) -> T? {
+        if let decimal = n as? NSDecimalNumber {
+            return T(String(decimal.stringValue.prefix { $0 != "." }))
+        }
+        switch UInt8(truncatingIfNeeded: n.objCType.pointee) {
+        case UInt8(ascii: "d"), UInt8(ascii: "f"):
+            return T(exactly: n.doubleValue.rounded(.towardZero))
+        case UInt8(ascii: "Q"):
+            return T(exactly: n.uint64Value)
+        default:
+            return T(exactly: n.int64Value)
+        }
     }
 
     /// `f128` wire form: a decimal string (canonical) or a JSON number.
@@ -80,6 +111,10 @@ public enum BaboonJsonDecode {
             result[key] = value
         }
         return result
+    }
+
+    private static func outOfRange<T>(_ n: NSNumber, _ what: String, _ type: T.Type) -> BaboonCodecException {
+        return failure("\(what): \(n) out of range for \(T.self)")
     }
 
     private static func mismatch(_ wire: Any, _ expected: String, _ what: String) -> BaboonCodecException {

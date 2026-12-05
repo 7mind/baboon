@@ -213,16 +213,21 @@ public enum AnyMetaCodec {
         let kindInt: Int
         if let n = kindNode as? Int {
             kindInt = n
-        } else if let n = kindNode as? NSNumber {
+        } else if let n = kindNode as? NSNumber, let truncated = Int(exactly: n.doubleValue.rounded(.towardZero)) {
             // JSONSerialization decodes numbers to NSNumber — accept as Int when integral.
-            kindInt = n.intValue
+            kindInt = truncated
         } else {
             return .failure(.decoderFailure(
                 "AnyMetaCodec.readJson: missing or non-numeric '\(ANY_KIND_KEY)' field",
                 nil
             ))
         }
-        let kind = UInt8(kindInt & 0xFF)
+        guard let kind = UInt8(exactly: kindInt) else {
+            return .failure(.decoderFailure(
+                "AnyMetaCodec.readJson: '\(ANY_KIND_KEY)' value out of u8 range: \(kindInt)",
+                nil
+            ))
+        }
 
         let domainResult = readOptString(obj, ANY_DOMAIN_KEY, kind, DOMAIN_BIT, "domain")
         let domain: String?
