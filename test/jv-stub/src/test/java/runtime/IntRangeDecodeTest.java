@@ -212,6 +212,54 @@ public class IntRangeDecodeTest {
         assertEquals(new BigInteger(literal), MEMBERS.get(tpe).read().apply(decodeValues(tpe, literal)));
     }
 
+    // Jackson holds a number written with a fraction or an exponent as a double. The value that
+    // counts is the one the double holds, exactly; its shortest decimal spelling is another number.
+    @ParameterizedTest
+    @CsvSource({
+        "u64, 9223372036854775808.0, 9223372036854775808",
+        "u64, 1e19, 10000000000000000000",
+        "u64, 1.0, 1",
+        "i64, -9223372036854775808.0, -9223372036854775808",
+        "i64, 1.0, 1",
+        "i32, 1.0, 1",
+        "u08, 255.0, 255",
+    })
+    void aNumberHeldAsADoubleDecodesToTheValueItHolds(String tpe, String literal, String expected) throws Exception {
+        assertEquals(new BigInteger(expected), MEMBERS.get(tpe).read().apply(decodeValues(tpe, literal)), tpe + ": " + literal);
+    }
+
+    // -2^63 is the legacy signed form of 2^63 in whatever spelling the number has.
+    @Test
+    void aNegativeDoubleIsTheLegacySignedFormOfU64() throws Exception {
+        var m = MEMBERS.get("u64");
+        assertEquals(BigInteger.ONE.shiftLeft(Long.SIZE - 1), m.read().apply(decodeValues("u64", "-9223372036854775808.0")));
+        assertEquals(m.max(), m.read().apply(decodeValues("u64", "-1.0")));
+    }
+
+    // The double nearest to the greatest `i64` written with a fraction is 2^63, and the next double
+    // below -2^63 is -2^63 - 2048.
+    @Test
+    void aNumberHeldAsADoubleOutsideTheRangeIsRefused() throws Exception {
+        assertRefused("i64", List.of("9223372036854775808.0", "9223372036854775807.0", "-9223372036854777856.0", "1e19"));
+        assertRefused("u64", List.of("18446744073709551616.0", "18446744073709551615.0", "-9223372036854777856.0", "1e20"));
+        assertRefused("i32", List.of("2147483648.0", "1e10"));
+        assertRefused("u08", List.of("256.0", "-1.0"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "i32, 1.9, 1",
+        "i32, -1.9, -1",
+        "i08, -128.9, -128",
+        "u08, 255.9, 255",
+        "u64, 1.9, 1",
+        "u64, -0.9, 0",
+        "i64, -0.9, 0",
+    })
+    void aFractionInsideTheRangeIsDroppedAsBefore(String tpe, String literal, String expected) throws Exception {
+        assertEquals(new BigInteger(expected), MEMBERS.get(tpe).read().apply(decodeValues(tpe, literal)), tpe + ": " + literal);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"i08", "i16", "i32", "i64", "u64"})
     void theLeastAndTheGreatestMapKeyDecode(String tpe) throws Exception {
